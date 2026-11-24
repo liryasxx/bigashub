@@ -22,6 +22,7 @@ import "./admin-orders.css";
 import "./rice-assistant.css";
 import "./styles.css";
 import "./retail.css";
+import "./professional.css";
 
 function loadPage(loader, exportName) {
   return lazy(async () => {

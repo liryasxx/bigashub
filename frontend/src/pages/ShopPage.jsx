@@ -17,6 +17,7 @@ import {
   ErrorBox,
 } from "../components/Layout";
 import { ProductCard } from "../components/ProductCard";
+import { StoreIntro } from "../components/StoreIntro";
 
 const LIMIT = 12;
 
@@ -190,44 +191,11 @@ export function ShopPage() {
 
   return (
     <div className="page-width bh-shop">
-      <section
-        className="bh-shop-intro"
-        aria-label="Welcome to BigasHub"
-      >
-        <div>
-          <span className="bh-kicker">
-            BIGASHUB / THE RICE STORE
-          </span>
-
-          <h1>
-            The rice shelf<span>.</span>
-          </h1>
-
-          <p>
-            Choose your variety. Pick your pack.
-            Restock your table.
-          </p>
-        </div>
-
-        <Link
-          className="bh-rice-desk"
-          to="/rice-assistant"
-        >
-          <Sparkles size={23} />
-
-          <span>
-            <small>THE RICE DESK / AI</small>
-
-            <strong>
-              A budget. A preference.
-              <br />
-              Your next rice pick.
-            </strong>
-          </span>
-
-          <ArrowRight size={22} />
-        </Link>
-      </section>
+            <StoreIntro
+        categories={categories}
+        selected={category}
+        onSelect={(value) => filter("categoryId", value)}
+      />
 
       <section
         className="bh-catalog"
@@ -250,45 +218,7 @@ export function ShopPage() {
             </summary>
 
             <div className="bh-filter-content">
-              <h2>Rice varieties</h2>
-
-              <div className="bh-category-list">
-                <button
-                  className={
-                    !category ? "selected" : ""
-                  }
-                  aria-pressed={!category}
-                  onClick={() =>
-                    filter("categoryId", "")
-                  }
-                >
-                  All rice
-                  <ChevronRight size={15} />
-                </button>
-
-                {categories.map((item) => (
-                  <button
-                    key={item.id}
-                    className={
-                      category === item.id
-                        ? "selected"
-                        : ""
-                    }
-                    aria-pressed={
-                      category === item.id
-                    }
-                    onClick={() =>
-                      filter(
-                        "categoryId",
-                        item.id,
-                      )
-                    }
-                  >
-                    {item.name}
-                    <ChevronRight size={15} />
-                  </button>
-                ))}
-              </div>
+                            <h2>Refine your selection</h2>
 
               {categoryError && (
                 <p className="bh-card-error">

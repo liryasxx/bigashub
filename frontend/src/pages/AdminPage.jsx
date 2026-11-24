@@ -7,6 +7,7 @@ import { EmptyState, ErrorBox } from "../components/Layout";
 import { AdminOrdersPanel } from "../components/AdminOrdersPanel";
 import { AdminProductsPanel } from "../components/AdminProductsPanel";
 import { AdminCouponsPanel } from "../components/AdminCouponsPanel";
+import { AdminWorkspace } from "../components/AdminWorkspace";
 export function AdminPage() {
   const { user, ready, online, setNotice } = useApp(),
     [rows, setRows] = useState([]),
@@ -81,9 +82,9 @@ export function AdminPage() {
   return (
     <div className="page-width admin-page">
       <span className="eyebrow muted">THE STORE WORKSPACE</span>
-      <h1>Know what’s on the shelf.</h1>
+      <h1>Store workspace</h1>
       <p className="page-intro">
-        One stock balance for every rice, across every pack size.
+        Manage your catalog, stock, orders and promotions in one place.
       </p>
       <div className="stat-grid">
         <div>
@@ -106,11 +107,11 @@ export function AdminPage() {
         </div>
       </div>
       <ErrorBox error={error} />
-            <AdminProductsPanel onChanged={load} />
-            <AdminCouponsPanel />
-      <AdminOrdersPanel />
-
-<div className="inventory-panel">
+                  <AdminWorkspace>
+        <AdminProductsPanel onChanged={load} />
+        <AdminCouponsPanel />
+        <AdminOrdersPanel />
+        <div className="inventory-panel">
         <div className="inventory-heading">
           <h2>Rice inventory</h2>
           <span>Every adjustment keeps an audit record.</span>
@@ -161,7 +162,9 @@ export function AdminPage() {
             </tbody>
           </table>
         )}
-      </div>
+        </div>
+      </AdminWorkspace>
+
       <dialog
         ref={dialog}
         className="stock-dialog"
