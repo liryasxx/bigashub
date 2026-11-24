@@ -4,7 +4,32 @@
   "installCommand": "npm ci --include=dev --ignore-scripts",
   "buildCommand": "npm run build",
   "outputDirectory": "frontend/dist",
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" },
+        { "key": "x-vercel-enable-rewrite-caching", "value": "0" }
+      ]
+    }
+  ],
   "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://bigashub-api.onrender.com/api/:path*"
+    },
+    {
+      "source": "/api-docs",
+      "destination": "https://bigashub-api.onrender.com/api-docs/"
+    },
+    {
+      "source": "/api-docs/:path*",
+      "destination": "https://bigashub-api.onrender.com/api-docs/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://bigashub-api.onrender.com/health"
+    },
     {
       "source": "/(.*)",
       "destination": "/index.html"
