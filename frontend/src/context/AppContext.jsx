@@ -6,13 +6,38 @@ import {
   useCallback,
 } from "react";
 import { api, resetToken } from "../api/client";
+import { useCartEditor } from "./useCartEditor";
 const Context = createContext(null);
 export function AppProvider({ children }) {
   const [user, setUser] = useState(null),
     [ready, setReady] = useState(false),
-    [cart, setCart] = useState(null),
+    [cart, storeCart] = useState(null),
     [notice, setNotice] = useState(""),
     [online, setOnline] = useState(navigator.onLine);
+
+  const setCart = useCallback((value) => {
+    storeCart((current) => {
+      const next =
+        typeof value === "function" ? value(current) : value;
+
+      if (
+        current &&
+        next &&
+        current.id === next.id &&
+        current.version > next.version
+      ) {
+        return current;
+      }
+
+      return next;
+    });
+  }, []);
+
+  const cartEditor = useCartEditor({
+    cart,
+    setCart,
+    online,
+  });
   useEffect(() => {
     api("/auth/me")
       .then((r) => setUser(r.data))
@@ -91,6 +116,7 @@ export function AppProvider({ children }) {
         user,
         ready,
         cart,
+        cartEditor,
         setCart,
         refreshCart,
         authenticate,

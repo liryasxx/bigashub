@@ -7,6 +7,7 @@ async function token() {
   csrfPromise ??= fetch("/api/v1/auth/csrf", {
     credentials: "same-origin",
     cache: "no-store",
+    signal: AbortSignal.timeout(15000),
   })
     .then(async (response) => {
       if (!response.ok) {
