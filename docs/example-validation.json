@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-22",
+  "stage": "design example validation only",
+  "requestResponseExamplesChecked": 69,
+  "validator": "Python jsonschema Draft4 plus format checks",
+  "result": "passed"
+}

@@ -1,0 +1,10 @@
+{
+  "date": "2026-11-22",
+  "cleanInstall": "npm ci succeeded including Prisma generation",
+  "startup": "fresh development server and database auto-seed passed",
+  "frontendHtml": "200 with React entry module",
+  "swagger": "200",
+  "catalogProducts": 20,
+  "cartAfterServerRestart": "2 packs retained with database-backed session",
+  "browserVisualVerification": "not performed; no browser-control route available"
+}

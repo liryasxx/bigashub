@@ -1,0 +1,669 @@
+{
+  "info": {
+    "name": "BigasHub foundation \u2014 implemented API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "24 requests with assertions. Run in sequence against a freshly seeded local server. Postman cookie jar must be enabled. Uses development test credentials only. Deletes the chosen cart format at the end; use the isolated demo customer. Not a record of a Postman run."
+  },
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/health",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get CSRF",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });",
+              "pm.environment.set('csrfToken', pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Categories",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/categories",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Catalog and fixture IDs",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products?limit=3",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });",
+              "const p=pm.response.json().data[0]; pm.environment.set('productId',p.id); pm.environment.set('packId',p.packOptions[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product detail",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/{{productId}}",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sorted catalog",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products?sort=price_asc&limit=2",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Retail quote",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/quotes",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"packOptionId\": \"{{packId}}\",\n      \"quantity\": 1\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bulk quote",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/quotes",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"packOptionId\": \"{{packId}}\",\n      \"quantity\": 30\n    }\n  ]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Price tampering rejected",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/quotes",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"packOptionId\": \"{{packId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"totalCentavos\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(422));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer sign in",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/login",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"cy@bigasan.test\",\n  \"password\": \"BigasanDemo!2026\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "New CSRF after session rotation",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/csrf",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });",
+              "pm.environment.set('csrfToken',pm.response.json().data.csrfToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Current customer",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/me",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add cart format",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/cart/items",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"packOptionId\": \"{{packId}}\",\n  \"quantity\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(201));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });",
+              "pm.environment.set('cartItemId',pm.response.json().data.items.find(x=>x.packOptionId===pm.environment.get('packId')).id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Persisted cart",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/cart",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Set cart quantity",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/cart/items/{{cartItemId}}",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": 2\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(200));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(true); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Negative quantity rejected",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/v1/cart/items/{{cartItemId}}",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"quantity\": -1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(422));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid coupon rejected",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/quotes",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"items\": [\n    {\n      \"packOptionId\": \"{{packId}}\",\n      \"quantity\": 1\n    }\n  ],\n  \"couponCode\": \"DOES-NOT-EXIST\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(422));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer forbidden from admin",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/admin/inventory",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(403));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer stock write forbidden",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/admin/stock-adjustments",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"productId\": \"{{productId}}\",\n  \"deltaGrams\": 1000,\n  \"reason\": \"Permission check\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(403));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Missing product",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/00000000-0000-4000-8000-999999999999",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(404));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Malformed product ID",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/products/not-a-uuid",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(422));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Remove cart format",
+      "request": {
+        "method": "DELETE",
+        "url": "{{baseUrl}}/api/v1/cart/items/{{cartItemId}}",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/v1/auth/logout",
+        "header": [
+          {
+            "key": "X-CSRF-Token",
+            "value": "{{csrfToken}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Protected account after sign-out",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/auth/me",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Expected status', () => pm.response.to.have.status(401));",
+              "pm.test('Response envelope', () => { const body=pm.response.json(); pm.expect(body.success).to.eql(false); });"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001"
+    }
+  ]
+}

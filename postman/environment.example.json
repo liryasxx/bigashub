@@ -1,0 +1,31 @@
+{
+  "name": "BigasHub foundation local",
+  "values": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3001",
+      "enabled": true
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "productId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "packId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "key": "cartItemId",
+      "value": "",
+      "enabled": true
+    }
+  ],
+  "_postman_variable_scope": "environment"
+}

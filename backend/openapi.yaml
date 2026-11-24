@@ -1,0 +1,1648 @@
+openapi: 3.0.3
+
+info:
+  title: BigasHub Foundation API
+  version: 0.9.0
+  description: >-
+    Implemented foundation for the Bigasan rice store: authentication, catalog, server cart, weight-based bulk quotes, inventory and stock adjustments. Money
+    uses integer PHP centavos; weights use integer grams. Rice images are representative grain photos, not verified product-batch photos. Checkout, orders, Maya
+    payments and AI endpoints are not implemented yet. All POST, PATCH and DELETE requests require the session cookie and X-CSRF-Token from GET
+    /api/v1/auth/csrf, including login and registration. Fetch a new CSRF token after login or registration because the session is regenerated. JSON request
+    bodies are limited to 32 KiB. Admin product management supports creation, full edits, active flags, stable pack IDs and optimistic product versions. Public
+    catalog responses revalidate online.
+
+servers:
+  - url: /
+    description: Same origin as this running Express app
+
+security:
+  - sessionCookie: []
+
+tags:
+  - name: Operations
+  - name: Auth
+  - name: Catalog
+  - name: Pricing
+  - name: Cart
+  - name: Admin Operations
+
+paths:
+  /health:
+    get:
+      tags: [ Operations ]
+      operationId: get_health
+      summary: Read API health
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Health' }
+
+  /api/v1/auth/csrf:
+    get:
+      tags: [ Auth ]
+      operationId: get_api_v1_auth_csrf
+      summary: Get CSRF token for anonymous or signed-in session
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/Csrf' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/auth/register:
+    post:
+      tags: [ Auth ]
+      operationId: post_api_v1_auth_register
+      summary: Register a customer
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Auth' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/auth/login:
+    post:
+      tags: [ Auth ]
+      operationId: post_api_v1_auth_login
+      summary: Sign in and rotate session
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Auth' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [ Auth ]
+      operationId: post_api_v1_auth_logout
+      summary: Destroy current session
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/auth/me:
+    get:
+      tags: [ Auth ]
+      operationId: get_api_v1_auth_me
+      summary: Read current user
+      responses:
+        '200': { $ref: '#/components/responses/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/categories:
+    get:
+      tags: [ Catalog ]
+      operationId: get_api_v1_categories
+      summary: List active categories
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/Categories' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/products:
+    get:
+      tags: [ Catalog ]
+      operationId: get_api_v1_products
+      summary: Search active rice products
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - name: search
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: categoryId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: minPriceCentavosPerKg
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: maxPriceCentavosPerKg
+          in: query
+          schema: { type: integer, minimum: 0 }
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [ price_asc, price_desc, newest ]
+            default: newest
+        - name: inStock
+          in: query
+          schema: { type: string, enum: [ 'true', 'false' ] }
+      responses:
+        '200': { $ref: '#/components/responses/Products' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/products/{id}:
+    get:
+      tags: [ Catalog ]
+      operationId: get_api_v1_products_id
+      summary: Read active rice with formats and bulk tiers
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { $ref: '#/components/responses/Product' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/quotes:
+    post:
+      tags: [ Pricing ]
+      operationId: post_api_v1_quotes
+      summary: Quote mixed rice formats and bulk pricing
+      description: >-
+        Public without a coupon. Coupons require login. Prices, bulk discounts and stock checks come from the database.
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Quote' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/cart:
+    get:
+      tags: [ Cart ]
+      operationId: get_api_v1_cart
+      summary: Read persisted customer cart
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/cart/items:
+    post:
+      tags: [ Cart ]
+      operationId: post_api_v1_cart_items
+      summary: Add a rice selling format to cart
+      description: >-
+        Adds quantity to an existing matching pack, or creates a line. Returns the complete updated cart.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LineInput' }
+      responses:
+        '201': { $ref: '#/components/responses/Cart' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/cart/items/{id}:
+    patch:
+      tags: [ Cart ]
+      operationId: patch_api_v1_cart_items_id
+      summary: Set cart-item quantity
+      description: >-
+        Replaces the quantity of an owned cart item. Returns the complete updated cart.
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuantityInput' }
+      responses:
+        '200': { $ref: '#/components/responses/Cart' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+    delete:
+      tags: [ Cart ]
+      operationId: delete_api_v1_cart_items_id
+      summary: Remove customer cart item
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/inventory:
+    get:
+      tags: [ Admin Operations ]
+      operationId: get_api_v1_admin_inventory
+      summary: List shared rice inventory
+      description: Requires an authenticated administrator.
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { $ref: '#/components/responses/Inventory' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+
+  /api/v1/admin/stock-adjustments:
+    post:
+      tags: [ Admin Operations ]
+      operationId: post_api_v1_admin_stock_adjustments
+      summary: Adjust physical grams with an audit reason
+      description: Requires an authenticated administrator.
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockAdjustmentInput' }
+      responses:
+        '201': { $ref: '#/components/responses/StockMovement' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
+  /api/v1/admin/products:
+    get:
+      tags: &a1
+        - Admin Operations
+      description: "Requires a signed-in administrator and a current database admin role. Responses use Cache-Control: no-store."
+      operationId: listAdminProducts
+      summary: Search active and inactive rice products
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 120
+        - in: query
+          name: active
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+      responses:
+        "200":
+          $ref: "#/components/responses/Products"
+        "400": &a2
+          $ref: "#/components/responses/BadRequest"
+        "401": &a3
+          $ref: "#/components/responses/Unauthorized"
+        "403": &a4
+          $ref: "#/components/responses/Forbidden"
+        "404": &a5
+          $ref: "#/components/responses/NotFound"
+        "409": &a6
+          $ref: "#/components/responses/Conflict"
+        "413": &a7
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422": &a8
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429": &a9
+          $ref: "#/components/responses/TooManyRequests"
+        "500": &a10
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags: *a1
+      description: "Requires a signed-in administrator and a current database admin role. Responses use Cache-Control: no-store. Creates product, four persistent pack
+        rows, zero inventory and 2%/25 kg plus 4%/50 kg bulk tiers in one transaction. Only selected packs are active. Add stock using the existing
+        stock-adjustment endpoint. SKU is normalized to uppercase; a duplicate returns SKU_EXISTS."
+      operationId: createAdminProduct
+      summary: Create rice with zero stock and standard bulk tiers
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - categoryId
+                - sku
+                - name
+                - description
+                - imageUrl
+                - basePriceCentavosPerKg
+                - active
+                - packWeights
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                sku:
+                  type: string
+                  minLength: 2
+                  maxLength: 40
+                  pattern: ^[A-Za-z0-9][A-Za-z0-9_-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                description:
+                  type: string
+                  minLength: 3
+                  maxLength: 3000
+                imageUrl:
+                  type: string
+                  maxLength: 500
+                  description: Empty for the category photo, or a local /images/rice/ path ending in jpg, jpeg, png or webp. Only letters, digits, underscores, hyphens and
+                    directory slashes are accepted.
+                basePriceCentavosPerKg:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                active:
+                  type: boolean
+                packWeights:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    enum:
+                      - 1000
+                      - 5000
+                      - 25000
+                      - 50000
+      responses:
+        "201":
+          $ref: "#/components/responses/Product"
+        "400": *a2
+        "401": *a3
+        "403": *a4
+        "404": *a5
+        "409": *a6
+        "413": *a7
+        "422": *a8
+        "429": *a9
+        "500": *a10
+  /api/v1/admin/products/{id}:
+    get:
+      tags: &a1
+        - Admin Operations
+      description: "Requires a signed-in administrator and a current database admin role. Responses use Cache-Control: no-store."
+      operationId: getAdminProduct
+      summary: Read a rice product including inactive pack options
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          $ref: "#/components/responses/Product"
+        "400": &a2
+          $ref: "#/components/responses/BadRequest"
+        "401": &a3
+          $ref: "#/components/responses/Unauthorized"
+        "403": &a4
+          $ref: "#/components/responses/Forbidden"
+        "404": &a5
+          $ref: "#/components/responses/NotFound"
+        "409": &a6
+          $ref: "#/components/responses/Conflict"
+        "413": &a7
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422": &a8
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429": &a9
+          $ref: "#/components/responses/TooManyRequests"
+        "500": &a10
+          $ref: "#/components/responses/ServerError"
+    put:
+      tags: *a1
+      description: "Requires a signed-in administrator and a current database admin role. Responses use Cache-Control: no-store. Requires expectedVersion and every
+        editable field. Stale edits return PRODUCT_CHANGED. Product and pack IDs remain stable; inactive packs are retained for carts and order history. Product
+        edits acquire the same inventory lock used by checkout. Existing order snapshots, reservations, stock balances and bulk tiers remain unchanged. Changing
+        active to false hides the product from online shopping."
+      operationId: updateAdminProduct
+      summary: Replace editable rice details with version protection
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+                - categoryId
+                - sku
+                - name
+                - description
+                - imageUrl
+                - basePriceCentavosPerKg
+                - active
+                - packWeights
+                - expectedVersion
+              properties:
+                categoryId:
+                  type: string
+                  format: uuid
+                sku:
+                  type: string
+                  minLength: 2
+                  maxLength: 40
+                  pattern: ^[A-Za-z0-9][A-Za-z0-9_-]+$
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                description:
+                  type: string
+                  minLength: 3
+                  maxLength: 3000
+                imageUrl:
+                  type: string
+                  maxLength: 500
+                  description: Empty for the category photo, or a local /images/rice/ path ending in jpg, jpeg, png or webp. Only letters, digits, underscores, hyphens and
+                    directory slashes are accepted.
+                basePriceCentavosPerKg:
+                  type: integer
+                  minimum: 1
+                  maximum: 1000000
+                active:
+                  type: boolean
+                packWeights:
+                  type: array
+                  minItems: 1
+                  maxItems: 4
+                  uniqueItems: true
+                  items:
+                    type: integer
+                    enum:
+                      - 1000
+                      - 5000
+                      - 25000
+                      - 50000
+                expectedVersion:
+                  type: integer
+                  minimum: 1
+                  maximum: 2147483646
+      responses:
+        "200":
+          $ref: "#/components/responses/Product"
+        "400": *a2
+        "401": *a3
+        "403": *a4
+        "404": *a5
+        "409": *a6
+        "413": *a7
+        "422": *a8
+        "429": *a9
+        "500": *a10
+  /api/v1/admin/products/categories:
+    get:
+      tags:
+        - Admin Operations
+      description: "Requires a signed-in administrator and a current database admin role. Responses use Cache-Control: no-store."
+      operationId: listAdminProductCategories
+      summary: List active rice categories for product editing
+      responses:
+        "200":
+          $ref: "#/components/responses/Categories"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422":
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/ServerError"
+  /api/v1/admin/coupons:
+    get:
+      tags: &a11
+        - Admin Operations
+      description: Requires an admin session and current database admin role. Codes normalize to uppercase. Reservations count until committed or released.
+      operationId: listAdminCoupons
+      summary: Search coupon settings and usage
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Limit"
+        - in: query
+          name: search
+          schema:
+            type: string
+            maxLength: 40
+        - in: query
+          name: active
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+      responses:
+        "200":
+          description: Successful administrator response. Not cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - success
+                  - data
+                  - meta
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/AdminCoupon"
+                  meta:
+                    $ref: "#/components/schemas/Meta"
+        "400": &a12
+          $ref: "#/components/responses/BadRequest"
+        "401": &a13
+          $ref: "#/components/responses/Unauthorized"
+        "403": &a14
+          $ref: "#/components/responses/Forbidden"
+        "404": &a15
+          $ref: "#/components/responses/NotFound"
+        "409": &a16
+          $ref: "#/components/responses/Conflict"
+        "413": &a17
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422": &a18
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429": &a19
+          $ref: "#/components/responses/TooManyRequests"
+        "500": &a20
+          $ref: "#/components/responses/ServerError"
+    post:
+      tags: *a11
+      description: Requires an admin session and current database admin role. Codes normalize to uppercase. Reservations count until committed or released.
+      operationId: createAdminCoupon
+      summary: Create a percentage or fixed-peso coupon
+      parameters:
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCouponInput"
+      responses:
+        "201":
+          description: Successful administrator response. Not cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/AdminCoupon"
+        "400": *a12
+        "401": *a13
+        "403": *a14
+        "404": *a15
+        "409": *a16
+        "413": *a17
+        "422": *a18
+        "429": *a19
+        "500": *a20
+  /api/v1/admin/coupons/{id}:
+    get:
+      tags: &a11
+        - Admin Operations
+      description: Requires an admin session and current database admin role. Codes normalize to uppercase. Reservations count until committed or released.
+      operationId: getAdminCoupon
+      summary: Read coupon configuration and usage
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Successful administrator response. Not cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/AdminCoupon"
+        "400": &a12
+          $ref: "#/components/responses/BadRequest"
+        "401": &a13
+          $ref: "#/components/responses/Unauthorized"
+        "403": &a14
+          $ref: "#/components/responses/Forbidden"
+        "404": &a15
+          $ref: "#/components/responses/NotFound"
+        "409": &a16
+          $ref: "#/components/responses/Conflict"
+        "413": &a17
+          $ref: "#/components/responses/PayloadTooLarge"
+        "422": &a18
+          $ref: "#/components/responses/UnprocessableEntity"
+        "429": &a19
+          $ref: "#/components/responses/TooManyRequests"
+        "500": &a20
+          $ref: "#/components/responses/ServerError"
+    put:
+      tags: *a11
+      description: Requires an admin session and current database admin role. Codes normalize to uppercase. Reservations count until committed or released. Code is
+        immutable. All fields and expectedRevision are required. COUPON_CHANGED rejects a stale editor; COUPON_LIMIT_USED rejects limits below
+        committed/reserved uses. Coupon edits share checkout's coupon lock. Existing order totals and saved discounts are retained. Disable with active=false;
+        deletion is not offered.
+      operationId: updateAdminCoupon
+      summary: Edit a coupon with configuration and quota protection
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/CsrfToken"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCouponUpdate"
+      responses:
+        "200":
+          description: Successful administrator response. Not cached.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required:
+                  - success
+                  - data
+                properties:
+                  success:
+                    type: boolean
+                    enum:
+                      - true
+                  data:
+                    $ref: "#/components/schemas/AdminCoupon"
+        "400": *a12
+        "401": *a13
+        "403": *a14
+        "404": *a15
+        "409": *a16
+        "413": *a17
+        "422": *a18
+        "429": *a19
+        "500": *a20
+
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: bigashub.sid
+      description: >-
+        HttpOnly expiring server session; Secure in production. All admin routes enforce administrator role on the server.
+
+  parameters:
+    CsrfToken:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: { type: string, minLength: 1, maxLength: 128 }
+      description: >-
+        Get this token from /api/v1/auth/csrf and send its matching cookie. Fetch again after login or registration.
+
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+      description: Product UUID or cart-item UUID, depending on the route.
+
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+
+  responses:
+    Health:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Health' }
+            required: [ success, data ]
+
+    Csrf:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Csrf' }
+            required: [ success, data ]
+
+    Auth:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Auth' }
+            required: [ success, data ]
+
+    NoContent:
+      description: Successful operation; no response body.
+
+    User:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/User' }
+            required: [ success, data ]
+
+    Categories:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data:
+                type: array
+                items: { $ref: '#/components/schemas/Category' }
+                maxItems: 100
+              meta: { $ref: '#/components/schemas/Meta' }
+            required: [ success, data, meta ]
+
+    Products:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+                maxItems: 100
+              meta: { $ref: '#/components/schemas/Meta' }
+            required: [ success, data, meta ]
+
+    Product:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Product' }
+            required: [ success, data ]
+
+    Quote:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Quote' }
+            required: [ success, data ]
+
+    Cart:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/Cart' }
+            required: [ success, data ]
+
+    Inventory:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data:
+                type: array
+                items: { $ref: '#/components/schemas/Inventory' }
+                maxItems: 100
+              meta: { $ref: '#/components/schemas/Meta' }
+            required: [ success, data, meta ]
+
+    StockMovement:
+      description: Successful response.
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            properties:
+              success: { type: boolean, enum: [ true ] }
+              data: { $ref: '#/components/schemas/StockMovement' }
+            required: [ success, data ]
+
+    BadRequest:
+      description: Malformed JSON request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    Unauthorized:
+      description: Authentication required or invalid credentials.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    Forbidden:
+      description: Administrator permission, CSRF token or request origin check failed.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    NotFound:
+      description: Requested resource not found.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    Conflict:
+      description: Resource state conflicts with the request.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    PayloadTooLarge:
+      description: JSON request body exceeds 32 KiB.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    UnprocessableEntity:
+      description: Validation or business-rule failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    TooManyRequests:
+      description: Request rate limit exceeded.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+    ServerError:
+      description: Unexpected server failure.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      additionalProperties: false
+      properties:
+        success: { type: boolean, enum: [ false ] }
+        error:
+          type: object
+          additionalProperties: false
+          properties:
+            code: { type: string, minLength: 1, maxLength: 80 }
+            message: { type: string, minLength: 1, maxLength: 500 }
+            details:
+              type: array
+              maxItems: 100
+              items:
+                type: object
+                additionalProperties: false
+                properties:
+                  field: { type: string, minLength: 0, maxLength: 100 }
+                  message: { type: string, minLength: 1, maxLength: 500 }
+                required: [ field, message ]
+          required: [ code, message ]
+        requestId: { type: string, minLength: 1, maxLength: 100 }
+      required: [ success, error, requestId ]
+
+    Meta:
+      type: object
+      additionalProperties: false
+      properties:
+        total: { type: integer, minimum: 0, maximum: 2147483647 }
+        page: { type: integer, minimum: 1, maximum: 2147483647 }
+        limit: { type: integer, minimum: 1, maximum: 100 }
+      required: [ total, page, limit ]
+
+    User:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, minLength: 1, maxLength: 254, format: email }
+        displayName: { type: string, minLength: 1, maxLength: 100 }
+        role: { type: string, enum: [ customer, admin ] }
+      required: [ id, email, displayName, role ]
+
+    Auth:
+      type: object
+      additionalProperties: false
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+      required: [ user ]
+
+    Csrf:
+      type: object
+      additionalProperties: false
+      properties:
+        csrfToken: { type: string, minLength: 1, maxLength: 128 }
+      required: [ csrfToken ]
+
+    RegisterInput:
+      type: object
+      additionalProperties: false
+      properties:
+        email: { type: string, minLength: 1, maxLength: 254, format: email }
+        displayName: { type: string, minLength: 2, maxLength: 100 }
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 12
+          maxLength: 128
+          description: >-
+            bcrypt input is limited to 72 UTF-8 bytes; registration requires at least 12 characters.
+      required: [ email, displayName, password ]
+
+    LoginInput:
+      type: object
+      additionalProperties: false
+      properties:
+        email: { type: string, minLength: 1, maxLength: 254, format: email }
+        password:
+          type: string
+          format: password
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+          description: Password for the existing account.
+      required: [ email, password ]
+
+    Category:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        slug: { type: string, minLength: 1, maxLength: 100 }
+        active: { type: boolean }
+      required: [ id, name, slug, active ]
+
+    Pack:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        label: { type: string, minLength: 1, maxLength: 60 }
+        weightGrams: { type: integer, enum: [ 1000, 5000, 25000, 50000 ] }
+        active: { type: boolean }
+      required: [ id, productId, label, weightGrams, active ]
+
+    Tier:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        minWeightGrams:
+          type: integer
+          minimum: 1000
+          maximum: 1000000
+          multipleOf: 1000
+        discountBps: { type: integer, minimum: 1, maximum: 10000 }
+        active: { type: boolean }
+      required: [ id, productId, minWeightGrams, discountBps, active ]
+
+    Product:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        categoryId: { type: string, format: uuid }
+        sku: { type: string, minLength: 1, maxLength: 40 }
+        slug: { type: string, minLength: 1, maxLength: 120 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string, minLength: 1, maxLength: 3000 }
+        imageUrl:
+          type: string
+          format: uri-reference
+          nullable: true
+          example: /images/rice/white-rice.jpg
+        basePriceCentavosPerKg:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        availableGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        active: { type: boolean }
+        version: { type: integer, minimum: 1, maximum: 2147483647 }
+        packOptions:
+          type: array
+          items: { $ref: '#/components/schemas/Pack' }
+          maxItems: 4
+        priceTiers:
+          type: array
+          items: { $ref: '#/components/schemas/Tier' }
+          maxItems: 20
+        createdAt: { type: string, format: date-time }
+        categoryName: { type: string }
+      required:
+        - id
+        - categoryId
+        - sku
+        - slug
+        - name
+        - description
+        - imageUrl
+        - basePriceCentavosPerKg
+        - availableGrams
+        - active
+        - version
+        - packOptions
+        - priceTiers
+        - createdAt
+        - categoryName
+
+    LineInput:
+      type: object
+      additionalProperties: false
+      properties:
+        packOptionId: { type: string, format: uuid }
+        quantity: { type: integer, minimum: 1, maximum: 1000 }
+      required: [ packOptionId, quantity ]
+
+    QuoteInput:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/LineInput' }
+          minItems: 1
+          maxItems: 40
+        couponCode:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: Applying a coupon requires an authenticated session.
+      required: [ items ]
+
+    Totals:
+      type: object
+      additionalProperties: false
+      properties:
+        subtotalCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+        bulkDiscountCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+        couponDiscountCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+        shippingCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+          description: Current foundation uses a flat 5000-centavo demo shipping charge.
+        totalCentavos: { type: integer, minimum: 0, maximum: 100005000 }
+        totalWeightGrams:
+          type: integer
+          minimum: 1000
+          maximum: 1000000
+          multipleOf: 1000
+        currency: { type: string, enum: [ PHP ] }
+      required:
+        - subtotalCentavos
+        - bulkDiscountCentavos
+        - couponDiscountCentavos
+        - shippingCentavos
+        - totalCentavos
+        - totalWeightGrams
+        - currency
+
+    QuotedLine:
+      type: object
+      additionalProperties: false
+      properties:
+        productId: { type: string, format: uuid }
+        packOptionId: { type: string, format: uuid }
+        productName: { type: string, minLength: 1, maxLength: 120 }
+        formatLabel: { type: string, minLength: 1, maxLength: 60 }
+        packWeightGrams:
+          type: integer
+          minimum: 1000
+          maximum: 1000000
+          multipleOf: 1000
+        quantity: { type: integer, minimum: 1, maximum: 1000 }
+        basePriceCentavosPerKg:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        baseAmountCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+        bulkDiscountBps: { type: integer, minimum: 0, maximum: 10000 }
+        bulkDiscountCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+        lineTotalCentavos: { type: integer, minimum: 0, maximum: 100000000 }
+      required:
+        - productId
+        - packOptionId
+        - productName
+        - formatLabel
+        - packWeightGrams
+        - quantity
+        - basePriceCentavosPerKg
+        - baseAmountCentavos
+        - bulkDiscountBps
+        - bulkDiscountCentavos
+        - lineTotalCentavos
+
+    Quote:
+      type: object
+      additionalProperties: false
+      description: Server-calculated quote, valid for five minutes. No inventory is reserved.
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/QuotedLine' }
+          maxItems: 40
+        totals: { $ref: '#/components/schemas/Totals' }
+        expiresAt: { type: string, format: date-time }
+        stockReserved: { type: boolean, enum: [ false ] }
+      required: [ items, totals, expiresAt, stockReserved ]
+
+    CartItem:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        packOptionId: { type: string, format: uuid }
+        productName: { type: string, minLength: 1, maxLength: 120 }
+        categoryName:
+          type: string
+          example: White Rice
+        imageUrl:
+          type: string
+          format: uri-reference
+          nullable: true
+          example: /images/rice/white-rice.jpg
+        formatLabel: { type: string, minLength: 1, maxLength: 60 }
+        packWeightGrams:
+          type: integer
+          minimum: 1000
+          maximum: 1000000
+          multipleOf: 1000
+        quantity: { type: integer, minimum: 1, maximum: 1000 }
+        available:
+          type: boolean
+          description: >-
+            Product and pack are active; this does not reserve or guarantee stock.
+      required:
+        - id
+        - productId
+        - packOptionId
+        - productName
+        - categoryName
+        - imageUrl
+        - formatLabel
+        - packWeightGrams
+        - quantity
+        - available
+
+    Cart:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer, minimum: 1, maximum: 2147483647 }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CartItem' }
+          maxItems: 40
+        quote:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: >-
+            Null for an empty cart or when a current quote cannot be produced; inspect warnings.
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/QuotedLine' }
+              maxItems: 40
+            totals: { $ref: '#/components/schemas/Totals' }
+            expiresAt: { type: string, format: date-time }
+            stockReserved: { type: boolean, enum: [ false ] }
+          required: [ items, totals, expiresAt, stockReserved ]
+        warnings:
+          type: array
+          maxItems: 40
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              code: { type: string, minLength: 1, maxLength: 80 }
+              itemId: { type: string, format: uuid }
+              message: { type: string, minLength: 1, maxLength: 500 }
+            required: [ code, message ]
+      required: [ id, version, items, quote, warnings ]
+
+    QuantityInput:
+      type: object
+      additionalProperties: false
+      properties:
+        quantity: { type: integer, minimum: 1, maximum: 1000 }
+      required: [ quantity ]
+
+    Inventory:
+      type: object
+      additionalProperties: false
+      properties:
+        productId: { type: string, format: uuid }
+        productName: { type: string, minLength: 1, maxLength: 120 }
+        onHandGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        reservedGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        availableGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        updatedAt: { type: string, format: date-time }
+      required:
+        - productId
+        - productName
+        - onHandGrams
+        - reservedGrams
+        - availableGrams
+        - updatedAt
+
+    StockAdjustmentInput:
+      type: object
+      additionalProperties: false
+      properties:
+        productId: { type: string, format: uuid }
+        deltaGrams:
+          type: integer
+          minimum: -1000000000
+          maximum: 1000000000
+          multipleOf: 1000
+          not: { enum: [ 0 ] }
+        reason: { type: string, minLength: 3, maxLength: 500 }
+      required: [ productId, deltaGrams, reason ]
+
+    StockMovement:
+      type: object
+      additionalProperties: false
+      properties:
+        id: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        deltaGrams: { type: integer }
+        beforeGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        afterGrams: { type: integer, minimum: 0, maximum: 1000000000 }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+        createdAt: { type: string, format: date-time }
+      required:
+        - id
+        - productId
+        - deltaGrams
+        - beforeGrams
+        - afterGrams
+        - reason
+        - createdAt
+
+    Health:
+      type: object
+      additionalProperties: false
+      properties:
+        status: { type: string, enum: [ ok ] }
+        apiVersion: { type: string, enum: [ v1 ] }
+      required: [ status, apiVersion ]
+    AdminCouponInput:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - type
+        - value
+        - minSpendCentavos
+        - startsAt
+        - expiresAt
+        - totalLimit
+        - perCustomerLimit
+        - active
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]+$
+        type:
+          type: string
+          enum:
+            - percentage
+            - fixed
+        value:
+          type: integer
+          minimum: 1
+          maximum: 100000000
+          description: Percentage uses basis points (5%=500, maximum 10000); fixed uses PHP centavos.
+        minSpendCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        totalLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        perCustomerLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        active:
+          type: boolean
+      description: Expiry must follow the start. Per-customer limit cannot exceed total limit. New or enabled coupons require a future expiry. Amounts exclude
+        delivery and apply after bulk savings.
+      oneOf:
+        - properties:
+            type:
+              enum:
+                - percentage
+            value:
+              maximum: 10000
+        - properties:
+            type:
+              enum:
+                - fixed
+    AdminCouponUpdate:
+      type: object
+      additionalProperties: false
+      required:
+        - code
+        - type
+        - value
+        - minSpendCentavos
+        - startsAt
+        - expiresAt
+        - totalLimit
+        - perCustomerLimit
+        - active
+        - expectedRevision
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]+$
+        type:
+          type: string
+          enum:
+            - percentage
+            - fixed
+        value:
+          type: integer
+          minimum: 1
+          maximum: 100000000
+          description: Percentage uses basis points (5%=500, maximum 10000); fixed uses PHP centavos.
+        minSpendCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        totalLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        perCustomerLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        active:
+          type: boolean
+        expectedRevision:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+      description: Expiry must follow the start. Per-customer limit cannot exceed total limit. New or enabled coupons require a future expiry. Amounts exclude
+        delivery and apply after bulk savings.
+      oneOf:
+        - properties:
+            type:
+              enum:
+                - percentage
+            value:
+              maximum: 10000
+        - properties:
+            type:
+              enum:
+                - fixed
+    AdminCoupon:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          minLength: 3
+          maxLength: 40
+          pattern: ^[A-Za-z0-9][A-Za-z0-9_-]+$
+        type:
+          type: string
+          enum:
+            - percentage
+            - fixed
+        value:
+          type: integer
+          minimum: 1
+          maximum: 100000000
+          description: Percentage uses basis points (5%=500, maximum 10000); fixed uses PHP centavos.
+        minSpendCentavos:
+          type: integer
+          minimum: 0
+          maximum: 100000000
+        startsAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+        totalLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        perCustomerLimit:
+          type: integer
+          minimum: 1
+          maximum: 1000000
+        active:
+          type: boolean
+        id:
+          type: string
+          format: uuid
+        revision:
+          type: string
+          pattern: ^[a-f0-9]{64}$
+        status:
+          type: string
+          enum:
+            - active
+            - inactive
+            - scheduled
+            - expired
+            - exhausted
+        committedUses:
+          type: integer
+          minimum: 0
+        reservedUses:
+          type: integer
+          minimum: 0
+        remainingUses:
+          type: integer
+          minimum: 0
+      required:
+        - code
+        - type
+        - value
+        - minSpendCentavos
+        - startsAt
+        - expiresAt
+        - totalLimit
+        - perCustomerLimit
+        - active
+        - id
+        - revision
+        - status
+        - committedUses
+        - reservedUses
+        - remainingUses

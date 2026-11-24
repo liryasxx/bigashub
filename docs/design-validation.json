@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-22",
+  "stage": "design validation only",
+  "openapi": {
+    "valid": true,
+    "version": "3.0.3",
+    "operations": 54
+  },
+  "database": {
+    "engine": "PGlite PostgreSQL, isolated in-memory instance",
+    "schemaApplied": true,
+    "tables": 19,
+    "constraintChecks": 15,
+    "passed": [
+      "negative physical stock rejected",
+      "reservation beyond physical stock rejected",
+      "physical adjustment below reservations rejected",
+      "unconfigured fractional selling weight rejected",
+      "cross-product format mismatch rejected",
+      "negative cart quantity rejected",
+      "inconsistent order monetary total rejected",
+      "non-PHP order currency rejected",
+      "duplicate active reservation across generations rejected",
+      "excess percentage coupon rejected",
+      "unverified successful payment rejected",
+      "successful payment amount mismatch rejected",
+      "duplicate live payment attempt rejected",
+      "duplicate customer-scoped checkout key rejected",
+      "conditional inventory update cannot allocate the same remaining stock twice"
+    ]
+  },
+  "notVerified": [
+    "Express endpoints and HTTP integration tests",
+    "multi-connection PostgreSQL concurrency",
+    "Maya payment API or real signed callbacks",
+    "real AI provider request",
+    "responsive browser or physical-phone behavior",
+    "deployment"
+  ]
+}

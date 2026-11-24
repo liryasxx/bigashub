@@ -1,0 +1,108 @@
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useCallback,
+} from "react";
+import { api, resetToken } from "../api/client";
+const Context = createContext(null);
+export function AppProvider({ children }) {
+  const [user, setUser] = useState(null),
+    [ready, setReady] = useState(false),
+    [cart, setCart] = useState(null),
+    [notice, setNotice] = useState(""),
+    [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    api("/auth/me")
+      .then((r) => setUser(r.data))
+      .catch(() => {})
+      .finally(() => setReady(true));
+    const on = () => setOnline(navigator.onLine);
+    window.addEventListener("online", on);
+    window.addEventListener("offline", on);
+    return () => {
+      window.removeEventListener("online", on);
+      window.removeEventListener("offline", on);
+    };
+  }, []);
+  useEffect(() => {
+    const expired = () => {
+      if (!user) return;
+      setUser(null);
+      setCart(null);
+      resetToken();
+      setNotice("Your session expired. Please sign in again.");
+    };
+    window.addEventListener("bigashub:session-expired", expired);
+    return () => window.removeEventListener("bigashub:session-expired", expired);
+  }, [user]);
+  const refreshCart = useCallback(async () => {
+    if (!user) {
+      setCart(null);
+      return;
+    }
+    try {
+      const r = await api("/cart");
+      setCart(r.data);
+    } catch (e) {
+      if (e.status === 401) {
+        setUser(null);
+        setCart(null);
+      } else throw e;
+    }
+  }, [user]);
+  useEffect(() => {
+    refreshCart().catch(() => {});
+  }, [refreshCart]);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(""), 5000);
+    return () => clearTimeout(t);
+  }, [notice]);
+  async function authenticate(mode, body) {
+    const r = await api("/auth/" + mode, { method: "POST", body });
+    resetToken();
+    setUser(r.data.user);
+    return r.data.user;
+  }
+  async function logout() {
+    await api("/auth/logout", { method: "POST" });
+    resetToken();
+    setUser(null);
+    setCart(null);
+  }
+  async function add(packOptionId, quantity) {
+    if (!user) {
+      const e = new Error("Sign in to save rice to your cart.");
+      e.status = 401;
+      throw e;
+    }
+    const r = await api("/cart/items", {
+      method: "POST",
+      body: { packOptionId, quantity },
+    });
+    setCart(r.data);
+    setNotice("Rice added to your cart.");
+  }
+  return (
+    <Context.Provider
+      value={{
+        user,
+        ready,
+        cart,
+        setCart,
+        refreshCart,
+        authenticate,
+        logout,
+        add,
+        notice,
+        setNotice,
+        online,
+      }}
+    >
+      {children}
+    </Context.Provider>
+  );
+}
+export const useApp = () => useContext(Context);

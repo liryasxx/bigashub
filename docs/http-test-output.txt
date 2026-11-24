@@ -1,0 +1,21 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> bigasan@0.1.0 test
+> node --test --test-concurrency=1 backend/tests/integration.test.js
+
+✔ seeded catalog supports real database filtering and bounded pagination (4204.244752ms)
+✔ authentication hashes passwords, rotates session and rejects role injection (339.364367ms)
+✔ wrong credentials return generic 401; writes require CSRF and same origin (345.342886ms)
+✔ weight-based pricing combines kilo packs and sacks; rejects tampered monetary fields (35.471809ms)
+✔ out-of-stock, retail pricing and coupon failures use explicit API errors (347.990683ms)
+✔ cart persists across sessions for one account and is isolated from another (1116.761098ms)
+✔ admin inventory enforces roles and records safe adjustments atomically (659.141912ms)
+✔ private responses are not cacheable; undocumented operations do not fake success (331.501741ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7810.056851

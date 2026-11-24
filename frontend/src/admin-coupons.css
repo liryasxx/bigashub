@@ -1,0 +1,117 @@
+.bh-coupons-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.4fr)
+    minmax(180px, 1fr)
+    auto auto;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+}
+
+.bh-coupons-row + .bh-coupons-row {
+  border-top: 1px solid #e8edf1;
+}
+
+.bh-coupons-row > div {
+  min-width: 0;
+}
+
+.bh-coupons-code {
+  display: block;
+  font-size: 15px;
+  letter-spacing: .03em;
+  overflow-wrap: anywhere;
+}
+
+.bh-coupons-row div > span {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+  line-height: 1.6;
+}
+
+.bh-coupons-row small {
+  display: block;
+  font-size: 10px;
+  color: #5d6a75;
+  margin-top: 6px;
+  line-height: 1.7;
+}
+
+.bh-coupons-usage strong {
+  font-size: 12px;
+}
+
+.bh-coupons-usage span {
+  color: #5d6a75;
+}
+
+.bh-coupons-status {
+  background: #eef0f2;
+  color: #5a626a;
+  font-size: 10px;
+  font-weight: 650;
+  padding: 6px 9px;
+  border-radius: 4px;
+  text-transform: capitalize;
+}
+
+.bh-coupons-status.is-active {
+  background: #e6f2eb;
+  color: #27603d;
+}
+
+.bh-coupons-status.is-scheduled {
+  background: #e8f0f9;
+  color: #245584;
+}
+
+.bh-coupons-status.is-exhausted {
+  background: #fff1d5;
+  color: #795500;
+}
+
+.bh-coupons-row > .button {
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .bh-coupons-row {
+    grid-template-columns:
+      minmax(0, 1fr)
+      minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .bh-coupons-status {
+    justify-self: start;
+  }
+
+  .bh-coupons-row > .button {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 450px) {
+  .bh-coupons-row {
+    padding: 14px;
+  }
+
+  .bh-coupons-row > div:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .bh-coupons-usage {
+    grid-column: 1;
+  }
+
+  .bh-coupons-status {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .bh-coupons-row > .button {
+    grid-column: 1 / -1;
+  }
+}

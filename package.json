@@ -1,0 +1,33 @@
+{
+  "name": "bigasan",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "engines": {
+    "node": ">=22.12.0 <25"
+  },
+  "scripts": {
+    "postinstall": "npm run db:generate",
+    "dev": "node backend/src/server.js --dev",
+    "build": "npm run build --workspace frontend",
+    "start": "node backend/src/server.js --production",
+    "db:generate": "prisma generate --config backend/prisma.config.ts",
+    "db:seed": "node backend/src/seed.js",
+    "test": "node --test --test-concurrency=1 backend/tests/integration.test.js"
+  },
+  "devDependencies": {
+    "prisma": "7.10.1",
+    "supertest": "7.2.2"
+  },
+  "overrides": {
+    "glob": {
+      ".": "14.0.6",
+      "minimatch": "11.0.9"
+    },
+    "effect": "3.22.1"
+  }
+}
