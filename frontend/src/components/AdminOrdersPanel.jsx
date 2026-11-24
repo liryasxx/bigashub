@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, kg, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { ErrorBox } from "./Layout";
@@ -27,7 +27,9 @@ const ACTIONS = {
   delivered: "Mark delivered",
 };
 
-export function AdminOrdersPanel() {
+export function AdminOrdersPanel({
+  requestedOrder = null,
+}) {
   const { online, setNotice } = useApp();
 
   const [query, setQuery] = useState({
@@ -52,6 +54,33 @@ export function AdminOrdersPanel() {
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const appliedOrderRequest = useRef(null);
+
+  useEffect(() => {
+    if (
+      !requestedOrder?.id ||
+      busy ||
+      appliedOrderRequest.current === requestedOrder
+    ) {
+      return;
+    }
+
+    appliedOrderRequest.current = requestedOrder;
+
+    const search = requestedOrder.orderNumber || "";
+
+    setQuery({
+      status: "",
+      search,
+      page: 1,
+    });
+
+    setSearch(search);
+    setSelectedId(requestedOrder.id);
+    setOrder(null);
+    setReason("");
+    setRevision((value) => value + 1);
+  }, [requestedOrder, busy]);
 
   useEffect(() => {
     if (!online) return;

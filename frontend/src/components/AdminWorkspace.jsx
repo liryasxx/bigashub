@@ -1,6 +1,8 @@
 import {
   Children,
+  cloneElement,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useId,
@@ -15,6 +17,7 @@ import {
   Package,
   Scale,
   Ticket,
+  Webhook,
 } from "lucide-react";
 
 const WorkspaceContext = createContext(null);
@@ -53,10 +56,18 @@ const tabs = [
     icon: Ticket,
     child: 1,
   },
+  {
+    key: "webhooks",
+    label: "Webhook events",
+    icon: Webhook,
+    child: 5,
+  },
 ];
 
 export function AdminWorkspace({ children }) {
   const [active, setActive] = useState(0);
+  const [orderRequest, setOrderRequest] = useState(null);
+
   const prefix = useId();
   const buttons = useRef([]);
   const panels = Children.toArray(children);
@@ -70,12 +81,25 @@ export function AdminWorkspace({ children }) {
     }
   }, []);
 
+  const openOrder = useCallback(
+    (order) => {
+      setOrderRequest({
+        id: order.id,
+        orderNumber: order.orderNumber,
+      });
+
+      openTab("orders");
+    },
+    [openTab],
+  );
+
   const context = useMemo(
     () => ({
       activeKey: tabs[active].key,
       openTab,
+      openOrder,
     }),
-    [active, openTab],
+    [active, openTab, openOrder],
   );
 
   function move(event, index) {
@@ -137,7 +161,12 @@ export function AdminWorkspace({ children }) {
             tabIndex={0}
             hidden={active !== index}
           >
-            {panels[child]}
+            {key === "orders" &&
+            isValidElement(panels[child])
+              ? cloneElement(panels[child], {
+                  requestedOrder: orderRequest,
+                })
+              : panels[child]}
           </section>
         ))}
       </div>

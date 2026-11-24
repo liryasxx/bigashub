@@ -27,6 +27,103 @@ tags:
   - name: Admin Operations
 
 paths:
+  /api/v1/admin/webhook-events:
+    get:
+      tags: [ Admin Operations ]
+      operationId: listAdminWebhookEvents
+      summary: Read saved Maya webhook events and processing status
+      description: >-
+        Administrator access is rechecked against the database.
+        This read-only monitor returns selected event metadata and
+        linked admin order/payment identifiers. Payloads, signatures,
+        checkout URLs and customer contact information are excluded.
+        Counts cover all saved Maya events; pagination and the state
+        filter affect only the events list. Processed describes
+        notification handling and does not itself confirm payment.
+        Invalid unsigned callbacks are rejected before storage.
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000000
+            default: 1
+        - in: query
+          name: limit
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+        - in: query
+          name: state
+          schema:
+            type: string
+            enum: [ received, processing, processed, retry, review, ignored ]
+      responses:
+        '200':
+          description: Event page and counts from a consistent database snapshot.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ success, data, meta ]
+                properties:
+                  success: { type: boolean, enum: [ true ] }
+                  meta: { $ref: '#/components/schemas/Meta' }
+                  data:
+                    type: object
+                    required: [ updatedAt, counts, events ]
+                    properties:
+                      updatedAt: { type: string, format: date-time }
+                      counts:
+                        type: object
+                        properties:
+                          total: { type: integer, minimum: 0 }
+                          received: { type: integer, minimum: 0 }
+                          processing: { type: integer, minimum: 0 }
+                          processed: { type: integer, minimum: 0 }
+                          retry: { type: integer, minimum: 0 }
+                          review: { type: integer, minimum: 0 }
+                          ignored: { type: integer, minimum: 0 }
+                      events:
+                        type: array
+                        maxItems: 50
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            eventType: { type: string }
+                            state:
+                              type: string
+                              enum: [ received, processing, processed, retry, review, ignored ]
+                            attempts: { type: integer, minimum: 0 }
+                            lastErrorCode: { type: string, nullable: true }
+                            receivedAt: { type: string, format: date-time }
+                            signatureVerifiedAt: { type: string, format: date-time }
+                            processedAt: { type: string, format: date-time, nullable: true }
+                            nextAttemptAt: { type: string, format: date-time, nullable: true }
+                            lockedUntil: { type: string, format: date-time, nullable: true }
+                            payment:
+                              type: object
+                              nullable: true
+                              properties:
+                                id: { type: string, format: uuid }
+                                state: { type: string }
+                                verifiedAt: { type: string, format: date-time, nullable: true }
+                            order:
+                              type: object
+                              nullable: true
+                              properties:
+                                id: { type: string, format: uuid }
+                                orderNumber: { type: string }
+                                status: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '500': { $ref: '#/components/responses/ServerError' }
   /api/v1/admin/dashboard:
     get:
       tags: [ Admin Operations ]

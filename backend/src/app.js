@@ -1,4 +1,8 @@
 import express from "express";
+import { AdminWebhookRepository } from "./repositories/admin-webhook.repository.js";
+import { AdminWebhookService } from "./services/admin-webhook.service.js";
+import { adminWebhookControllers } from "./controllers/admin-webhook.controller.js";
+import { adminWebhookRoutes } from "./routes/admin-webhook.routes.js";
 import { AdminDashboardRepository } from "./repositories/admin-dashboard.repository.js";
 import { AdminDashboardService } from "./services/admin-dashboard.service.js";
 import { adminDashboardControllers } from "./controllers/admin-dashboard.controller.js";
@@ -335,6 +339,17 @@ export function createApp(
       adminDashboardControllers(
         new AdminDashboardService(
           new AdminDashboardRepository(db.prisma),
+        ),
+      ),
+    ),
+  );
+
+  app.use(
+    "/api/v1/admin/webhook-events",
+    adminWebhookRoutes(
+      adminWebhookControllers(
+        new AdminWebhookService(
+          new AdminWebhookRepository(db.prisma),
         ),
       ),
     ),
