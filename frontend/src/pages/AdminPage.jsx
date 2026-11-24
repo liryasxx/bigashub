@@ -8,6 +8,7 @@ import { AdminOrdersPanel } from "../components/AdminOrdersPanel";
 import { AdminProductsPanel } from "../components/AdminProductsPanel";
 import { AdminCouponsPanel } from "../components/AdminCouponsPanel";
 import { AdminWorkspace } from "../components/AdminWorkspace";
+import { AdminDashboardPanel } from "../components/AdminDashboardPanel";
 export function AdminPage() {
   const { user, ready, online, setNotice } = useApp(),
     [rows, setRows] = useState([]),
@@ -163,6 +164,7 @@ export function AdminPage() {
           </table>
         )}
         </div>
+        <AdminDashboardPanel />
       </AdminWorkspace>
 
       <dialog

@@ -1,12 +1,34 @@
-import { Children, useId, useRef, useState } from "react";
 import {
+  Children,
+  createContext,
+  useCallback,
+  useContext,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  ChartNoAxesCombined,
   ClipboardList,
   Package,
   Scale,
   Ticket,
 } from "lucide-react";
 
+const WorkspaceContext = createContext(null);
+
+export const useAdminWorkspace = () =>
+  useContext(WorkspaceContext);
+
 const tabs = [
+  {
+    key: "overview",
+    label: "Overview",
+    icon: ChartNoAxesCombined,
+    child: 4,
+  },
   {
     key: "orders",
     label: "Orders",
@@ -39,6 +61,23 @@ export function AdminWorkspace({ children }) {
   const buttons = useRef([]);
   const panels = Children.toArray(children);
 
+  const openTab = useCallback((key) => {
+    const index = tabs.findIndex((tab) => tab.key === key);
+
+    if (index >= 0) {
+      setActive(index);
+      buttons.current[index]?.focus();
+    }
+  }, []);
+
+  const context = useMemo(
+    () => ({
+      activeKey: tabs[active].key,
+      openTab,
+    }),
+    [active, openTab],
+  );
+
   function move(event, index) {
     let next;
 
@@ -60,46 +99,48 @@ export function AdminWorkspace({ children }) {
   }
 
   return (
-    <div className="bh-workspace">
-      <div
-        className="bh-workspace-tabs"
-        role="tablist"
-        aria-label="Store management"
-      >
-        {tabs.map(({ key, label, icon: Icon }, index) => (
-          <button
-            type="button"
-            role="tab"
+    <WorkspaceContext.Provider value={context}>
+      <div className="bh-workspace">
+        <div
+          className="bh-workspace-tabs"
+          role="tablist"
+          aria-label="Store management"
+        >
+          {tabs.map(({ key, label, icon: Icon }, index) => (
+            <button
+              type="button"
+              role="tab"
+              key={key}
+              id={`${prefix}-${key}-tab`}
+              aria-controls={`${prefix}-${key}-panel`}
+              aria-selected={active === index}
+              tabIndex={active === index ? 0 : -1}
+              ref={(node) => {
+                buttons.current[index] = node;
+              }}
+              onClick={() => setActive(index)}
+              onKeyDown={(event) => move(event, index)}
+            >
+              <Icon size={18} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+
+        {tabs.map(({ key, child }, index) => (
+          <section
+            className="bh-workspace-panel"
             key={key}
-            id={`${prefix}-${key}-tab`}
-            aria-controls={`${prefix}-${key}-panel`}
-            aria-selected={active === index}
-            tabIndex={active === index ? 0 : -1}
-            ref={(node) => {
-              buttons.current[index] = node;
-            }}
-            onClick={() => setActive(index)}
-            onKeyDown={(event) => move(event, index)}
+            id={`${prefix}-${key}-panel`}
+            role="tabpanel"
+            aria-labelledby={`${prefix}-${key}-tab`}
+            tabIndex={0}
+            hidden={active !== index}
           >
-            <Icon size={18} aria-hidden="true" />
-            {label}
-          </button>
+            {panels[child]}
+          </section>
         ))}
       </div>
-
-      {tabs.map(({ key, child }, index) => (
-        <section
-          className="bh-workspace-panel"
-          key={key}
-          id={`${prefix}-${key}-panel`}
-          role="tabpanel"
-          aria-labelledby={`${prefix}-${key}-tab`}
-          tabIndex={0}
-          hidden={active !== index}
-        >
-          {panels[child]}
-        </section>
-      ))}
-    </div>
+    </WorkspaceContext.Provider>
   );
 }

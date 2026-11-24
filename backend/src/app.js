@@ -1,4 +1,8 @@
 import express from "express";
+import { AdminDashboardRepository } from "./repositories/admin-dashboard.repository.js";
+import { AdminDashboardService } from "./services/admin-dashboard.service.js";
+import { adminDashboardControllers } from "./controllers/admin-dashboard.controller.js";
+import { adminDashboardRoutes } from "./routes/admin-dashboard.routes.js";
 
 import { AdminCouponRepository } from "./repositories/admin-coupon.repository.js";
 import { AdminCouponService } from "./services/admin-coupon.service.js";
@@ -320,6 +324,17 @@ export function createApp(
       adminCouponControllers(
         new AdminCouponService(
           new AdminCouponRepository(db.prisma),
+        ),
+      ),
+    ),
+  );
+
+  app.use(
+    "/api/v1/admin/dashboard",
+    adminDashboardRoutes(
+      adminDashboardControllers(
+        new AdminDashboardService(
+          new AdminDashboardRepository(db.prisma),
         ),
       ),
     ),
