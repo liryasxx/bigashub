@@ -2,13 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { api, kg, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { ErrorBox } from "./Layout";
-
 import {
   OrderStatus,
   PriceSummary,
   orderDate,
 } from "./OrderSummary";
-
 
 const FILTERS = [
   ["paid", "Paid"],
@@ -22,14 +20,22 @@ const FILTERS = [
 ];
 
 const ACTIONS = {
-  processing: "Start preparing",
-  shipped: "Mark out for delivery",
-  delivered: "Mark delivered",
+  processing: {
+    label: "Start preparing",
+    message: "Your order is being prepared for delivery.",
+  },
+  shipped: {
+    label: "Dispatch order",
+    message: "Your order has been dispatched for delivery.",
+  },
+  delivered: {
+    label: "Mark delivered",
+    message:
+      "Your rice order has been marked delivered. Thank you for shopping with BigasHub.",
+  },
 };
 
-export function AdminOrdersPanel({
-  requestedOrder = null,
-}) {
+export function AdminOrdersPanel({ requestedOrder = null }) {
   const { online, setNotice } = useApp();
 
   const [query, setQuery] = useState({
@@ -51,9 +57,10 @@ export function AdminOrdersPanel({
   const [order, setOrder] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState("");
-  const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+
+  const updatePending = useRef(false);
   const appliedOrderRequest = useRef(null);
 
   useEffect(() => {
@@ -78,7 +85,6 @@ export function AdminOrdersPanel({
     setSearch(search);
     setSelectedId(requestedOrder.id);
     setOrder(null);
-    setReason("");
     setRevision((value) => value + 1);
   }, [requestedOrder, busy]);
 
@@ -169,8 +175,13 @@ export function AdminOrdersPanel({
   async function advance(event) {
     event.preventDefault();
 
-    if (!online || busy || !order?.nextStatus) return;
+    const action = ACTIONS[order?.nextStatus];
 
+    if (!online || busy || updatePending.current || !action) {
+      return;
+    }
+
+    updatePending.current = true;
     setBusy(true);
     setDetailError("");
 
@@ -182,13 +193,12 @@ export function AdminOrdersPanel({
           body: {
             expectedStatus: order.status,
             nextStatus: order.nextStatus,
-            reason,
+            reason: action.message,
           },
         },
       );
 
       setOrder(data.data.order);
-      setReason("");
 
       setNotice(
         data.data.changed
@@ -200,6 +210,7 @@ export function AdminOrdersPanel({
     } catch (failure) {
       setDetailError(failure.message);
     } finally {
+      updatePending.current = false;
       setBusy(false);
     }
   }
@@ -242,6 +253,7 @@ export function AdminOrdersPanel({
         className="admin-orders-filters"
         onSubmit={(event) => {
           event.preventDefault();
+
           setQuery((current) => ({
             ...current,
             search: search.trim(),
@@ -285,6 +297,7 @@ export function AdminOrdersPanel({
         </label>
 
         <button
+          type="submit"
           className="button secondary small"
           disabled={!online || busy}
         >
@@ -327,10 +340,7 @@ export function AdminOrdersPanel({
                       className="button secondary small"
                       disabled={!online || busy}
                       aria-pressed={selectedId === row.id}
-                      onClick={() => {
-                        setSelectedId(row.id);
-                        setReason("");
-                      }}
+                      onClick={() => setSelectedId(row.id)}
                     >
                       View order
                     </button>
@@ -440,34 +450,27 @@ export function AdminOrdersPanel({
                 <PriceSummary totals={order.totals} />
               </div>
 
-              {order.nextStatus ? (
+              {ACTIONS[order.nextStatus] ? (
                 <form
                   className="admin-order-update"
                   onSubmit={advance}
                 >
-                  <label>
-                    Order update shown to the customer
-                    <textarea
-                      rows={3}
-                      required
-                      minLength={3}
-                      maxLength={500}
-                      disabled={busy || !online}
-                      value={reason}
-                      onChange={(event) =>
-                        setReason(event.target.value)
-                      }
-                      placeholder="For example: Your rice is packed and ready for dispatch."
-                    />
-                  </label>
+                  <div className="checkout-info">
+                    <p>
+                      <strong>Automatic customer update</strong>
+                      <br />
+                      {ACTIONS[order.nextStatus].message}
+                    </p>
+                  </div>
 
                   <button
+                    type="submit"
                     className="button full"
                     disabled={busy || !online}
                   >
                     {busy
                       ? "Saving update…"
-                      : ACTIONS[order.nextStatus]}
+                      : ACTIONS[order.nextStatus].label}
                   </button>
                 </form>
               ) : (
