@@ -1,4 +1,8 @@
 import express from "express";
+import { NotificationRepository } from "./repositories/notification.repository.js";
+import { NotificationService } from "./services/notification.service.js";
+import { notificationControllers } from "./controllers/notification.controller.js";
+import { notificationRoutes } from "./routes/notification.routes.js";
 import { AdminWebhookRepository } from "./repositories/admin-webhook.repository.js";
 import { AdminWebhookService } from "./services/admin-webhook.service.js";
 import { adminWebhookControllers } from "./controllers/admin-webhook.controller.js";
@@ -350,6 +354,17 @@ export function createApp(
       adminWebhookControllers(
         new AdminWebhookService(
           new AdminWebhookRepository(db.prisma),
+        ),
+      ),
+    ),
+  );
+
+  app.use(
+    "/api/v1/notifications",
+    notificationRoutes(
+      notificationControllers(
+        new NotificationService(
+          new NotificationRepository(db.prisma),
         ),
       ),
     ),

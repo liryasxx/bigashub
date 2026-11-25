@@ -1,4 +1,6 @@
-﻿const ACTIVE = ["creating", "pending", "uncertain"];
+﻿import { notifyOrder } from "../utils/order-notifications.js";
+
+const ACTIVE = ["creating", "pending", "uncertain"];
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -216,11 +218,11 @@ export class MayaWebhookRepository {
             },
           });
         }
-      },
-      {
-        maxWait: 10000,
-        timeout: 30000,
-      },
-    );
+            await notifyOrder(
+        tx,
+        order.id,
+        "payment_review",
+      );
+    }, { maxWait: 10000, timeout: 30000 });
   }
 }

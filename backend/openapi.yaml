@@ -27,6 +27,108 @@ tags:
   - name: Admin Operations
 
 paths:
+  /api/v1/notifications:
+    get:
+      tags: [ Orders ]
+      operationId: listNotifications
+      summary: Read the signed-in user's order notification inbox
+      description: >-
+        Customer notifications require ownership of the linked order.
+        Admin notifications additionally require the user's current
+        database role to be admin. Notifications are saved with their
+        order transaction and duplicate events are suppressed.
+      parameters:
+        - in: query
+          name: page
+          schema: { type: integer, minimum: 1, maximum: 1000000, default: 1 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 20, default: 10 }
+      responses:
+        '200':
+          description: Private inbox page and unread count.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean, enum: [ true ] }
+                  meta: { $ref: '#/components/schemas/Meta' }
+                  data:
+                    type: object
+                    properties:
+                      unreadCount: { type: integer, minimum: 0 }
+                      updatedAt: { type: string, format: date-time }
+                      items:
+                        type: array
+                        maxItems: 20
+                        items:
+                          type: object
+                          properties:
+                            id: { type: string, format: uuid }
+                            title: { type: string }
+                            message: { type: string }
+                            kind:
+                              type: string
+                              enum: [ new_order, payment_confirmed, processing, shipped, delivered, payment_review ]
+                            createdAt: { type: string, format: date-time }
+                            readAt: { type: string, format: date-time, nullable: true }
+                            href: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /api/v1/notifications/read-all:
+    patch:
+      tags: [ Orders ]
+      operationId: readAllNotifications
+      summary: Mark the current user's visible notifications as read
+      parameters:
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: Read status saved; returns data.unreadCount.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      unreadCount: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
+
+  /api/v1/notifications/{id}/read:
+    patch:
+      tags: [ Orders ]
+      operationId: readNotification
+      summary: Mark an owned notification as read
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+        - { $ref: '#/components/parameters/CsrfToken' }
+      responses:
+        '200':
+          description: Notification id, first read timestamp and unread count.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success: { type: boolean }
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      readAt: { type: string, format: date-time }
+                      unreadCount: { type: integer, minimum: 0 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/UnprocessableEntity' }
   /api/v1/admin/webhook-events:
     get:
       tags: [ Admin Operations ]

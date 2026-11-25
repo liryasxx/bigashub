@@ -64,6 +64,18 @@ export async function createDatabase({
         ),
       );
     }
+    if (embedded && migrate) {
+      await pool.query(
+        await readFile(
+          path.join(
+            projectRoot,
+            "backend/src/models/notifications.sql",
+          ),
+          "utf8",
+        ),
+      );
+    }
+
     let prisma;
     if (client) {
       const { PrismaClient } = await import("@prisma/client");

@@ -1,4 +1,5 @@
 import { OrderRepository } from "./order.repository.js";
+import { notifyOrder } from "../utils/order-notifications.js";
 
 const customer = {
   select: {
@@ -110,11 +111,10 @@ export class AdminOrderRepository extends OrderRepository {
         order_id: order.id,
         previous_status: order.status,
         next_status: nextStatus,
-        actor_type: "admin",
-        actor_id: actorId,
-        reason,
-      },
-    });
+      actor_type: "admin", actor_id: actorId, reason,
+    } });
+
+    await notifyOrder(tx, order.id, nextStatus);
 
     return this.get(order.id, tx);
   }

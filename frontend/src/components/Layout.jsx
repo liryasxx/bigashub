@@ -19,6 +19,7 @@ import {
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useApp } from "../context/AppContext";
 import { RicePhotoCredits } from "./RiceArt";
+import { NotificationBell } from "./NotificationBell";
 
 function Brand() {
   return (
@@ -203,13 +204,10 @@ export function Layout() {
               <span>Cart</span>
               <b>{count}</b>
             </Link>
+                      <NotificationBell />
           </div>
         </div>
-
-        <nav
-          className="bh-nav"
-          aria-label="Main navigation"
-        >
+        <nav className="bh-nav" aria-label="Main navigation">
           <div className="page-width">
             <NavLink to="/" end>
               <Store size={17} />

@@ -1,4 +1,5 @@
 import { OrderRepository } from "./order.repository.js";
+import { notifyOrder } from "../utils/order-notifications.js";
 
 export class PaymentRepository extends OrderRepository {
   latest(orderId, tx = this.db) {
@@ -117,6 +118,22 @@ export class PaymentRepository extends OrderRepository {
         payment_attempt_id: attemptId,
       },
     });
+
+    if (status === "paid") {
+      await notifyOrder(
+        tx,
+        order.id,
+        "payment_confirmed",
+      );
+    }
+
+    if (status === "payment_review") {
+      await notifyOrder(
+        tx,
+        order.id,
+        "payment_review",
+      );
+    }
   }
 
   stock(productId, tx) {

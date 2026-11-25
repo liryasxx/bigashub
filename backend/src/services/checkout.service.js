@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { AppError } from "../middleware/errors.js";
 import { quoteFingerprint } from "../utils/checkout-token.js";
 import { orderDto } from "./order.service.js";
+import { notifyOrder } from "../utils/order-notifications.js";
 
 export class CheckoutService {
   constructor(repo, pricing, reservations, tokens) {
@@ -227,6 +228,7 @@ export class CheckoutService {
 
       await this.repo.remember(userId, key, hash, id, tx);
       await this.repo.clearCart(cart, tx);
+      await notifyOrder(tx, id, "new_order");
 
       const order = await this.repo.owned(id, userId, tx);
 

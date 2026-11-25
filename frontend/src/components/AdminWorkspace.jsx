@@ -5,11 +5,17 @@ import {
   isValidElement,
   useCallback,
   useContext,
+  useEffect,
   useId,
   useMemo,
   useRef,
   useState,
 } from "react";
+
+import {
+  useLocation,
+  useSearchParams,
+} from "react-router-dom";
 
 import {
   ChartNoAxesCombined,
@@ -68,6 +74,10 @@ export function AdminWorkspace({ children }) {
   const [active, setActive] = useState(0);
   const [orderRequest, setOrderRequest] = useState(null);
 
+  const [params] = useSearchParams();
+  const location = useLocation();
+  const linkedOrder = params.get("order");
+
   const prefix = useId();
   const buttons = useRef([]);
   const panels = Children.toArray(children);
@@ -92,6 +102,16 @@ export function AdminWorkspace({ children }) {
     },
     [openTab],
   );
+
+  useEffect(() => {
+    if (
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        linkedOrder || "",
+      )
+    ) {
+      openOrder({ id: linkedOrder });
+    }
+  }, [linkedOrder, location.key, openOrder]);
 
   const context = useMemo(
     () => ({
