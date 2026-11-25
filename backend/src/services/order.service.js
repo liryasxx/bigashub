@@ -1,71 +1,120 @@
 import { AppError } from "../middleware/errors.js";
 import { OrderPolicyFactory } from "../patterns/order-lifecycle.js";
 
-export const orderDto = (order, detail = false) => ({
-  id: order.id,
-  orderNumber: order.order_number,
-  status: order.status,
-  currency: order.currency,
+function receiptFor(order) {
+  if (
+    !["paid", "processing", "shipped", "delivered"].includes(
+      order.status,
+    )
+  ) {
+    return null;
+  }
+
+  const payment = (order.payment_attempts || [])
+    .filter(
+      (p) =>
+        p.provider === "maya" &&
+        p.state === "succeeded" &&
+        p.verified_at &&
+        p.expected_amount_centavos === order.total_centavos &&
+        p.verified_amount_centavos === order.total_centavos &&
+        p.expected_currency === order.currency &&
+        p.verified_currency === order.currency &&
+        p.payment_reference &&
+        p.checkout_reference === p.payment_reference,
+    )
+    .sort(
+      (a, b) =>
+        +new Date(a.verified_at) - +new Date(b.verified_at) ||
+        a.id.localeCompare(b.id),
+    )[0];
+
+  return payment
+    ? {
+        provider: "Maya",
+        environment: "sandbox",
+        paymentReference: payment.payment_reference,
+        paidAt: payment.verified_at,
+        amountCentavos: payment.verified_amount_centavos,
+        currency: payment.verified_currency,
+      }
+    : null;
+}
+
+export const orderDto = (
+  o,
+  detail = false,
+  paymentEnabled = false,
+) => ({
+  id: o.id,
+  orderNumber: o.order_number,
+  status: o.status,
+  currency: o.currency,
 
   totals: {
-    subtotalCentavos: order.subtotal_centavos,
-    bulkDiscountCentavos: order.bulk_discount_centavos,
-    couponDiscountCentavos: order.coupon_discount_centavos,
-    shippingCentavos: order.shipping_centavos,
-    totalCentavos: order.total_centavos,
-    totalWeightGrams: order.total_weight_grams,
-    currency: order.currency,
+    subtotalCentavos: o.subtotal_centavos,
+    bulkDiscountCentavos: o.bulk_discount_centavos,
+    couponDiscountCentavos: o.coupon_discount_centavos,
+    shippingCentavos: o.shipping_centavos,
+    totalCentavos: o.total_centavos,
+    totalWeightGrams: o.total_weight_grams,
+    currency: o.currency,
   },
 
-  couponCode: order.coupon_code_snapshot,
-  expiresAt: order.expires_at,
-  createdAt: order.created_at,
-  updatedAt: order.updated_at,
+  couponCode: o.coupon_code_snapshot,
+  expiresAt: o.expires_at,
+  createdAt: o.created_at,
+  updatedAt: o.updated_at,
 
   ...(detail
     ? {
         shipping: {
-          name: order.shipping_name,
-          phone: order.shipping_phone,
-          address: order.shipping_address,
-          city: order.shipping_city,
-          postalCode: order.shipping_postal_code,
+          name: o.shipping_name,
+          phone: o.shipping_phone,
+          address: o.shipping_address,
+          city: o.shipping_city,
+          postalCode: o.shipping_postal_code,
         },
 
-        items: order.order_items.map((item) => ({
-          id: item.id,
-          productId: item.product_id,
-          packOptionId: item.pack_option_id,
-          productName: item.product_name_snapshot,
-          formatLabel: item.format_label_snapshot,
-          packWeightGrams: item.pack_weight_grams,
-          quantity: item.quantity,
-          basePriceCentavosPerKg: item.base_price_centavos_per_kg,
-          baseAmountCentavos: item.base_amount_centavos,
-          bulkDiscountBps: item.bulk_discount_bps,
-          bulkDiscountCentavos: item.bulk_discount_centavos,
-          lineTotalCentavos: item.line_total_centavos,
+        items: o.order_items.map((i) => ({
+          id: i.id,
+          productId: i.product_id,
+          packOptionId: i.pack_option_id,
+          productName: i.product_name_snapshot,
+          formatLabel: i.format_label_snapshot,
+          packWeightGrams: i.pack_weight_grams,
+          quantity: i.quantity,
+          basePriceCentavosPerKg:
+            i.base_price_centavos_per_kg,
+          baseAmountCentavos: i.base_amount_centavos,
+          bulkDiscountBps: i.bulk_discount_bps,
+          bulkDiscountCentavos: i.bulk_discount_centavos,
+          lineTotalCentavos: i.line_total_centavos,
         })),
 
-        history: order.order_status_history.map((entry) => ({
-          id: entry.id,
-          previousStatus: entry.previous_status,
-          nextStatus: entry.next_status,
-          actorType: entry.actor_type,
-          reason: entry.reason,
-          createdAt: entry.created_at,
+        history: o.order_status_history.map((h) => ({
+          id: h.id,
+          previousStatus: h.previous_status,
+          nextStatus: h.next_status,
+          actorType: h.actor_type,
+          reason: h.reason,
+          createdAt: h.created_at,
         })),
 
-        canCancel: OrderPolicyFactory.forOrder(order).canCancel(order),
-        paymentAvailable: false,
+        canCancel: OrderPolicyFactory.forOrder(o).canCancel(o),
+        paymentAvailable: paymentEnabled,
+        receipt: receiptFor(o),
       }
     : {}),
 });
 
 export class OrderService {
-  constructor(repo, reservations) {
-    this.repo = repo;
-    this.reservations = reservations;
+  constructor(repo, reservations, paymentEnabled = false) {
+    Object.assign(this, {
+      repo,
+      reservations,
+      paymentEnabled,
+    });
   }
 
   async list(userId, query) {
@@ -74,7 +123,7 @@ export class OrderService {
     const result = await this.repo.list(userId, query);
 
     return {
-      data: result.rows.map((order) => orderDto(order)),
+      data: result.rows.map((o) => orderDto(o)),
       meta: result.meta,
     };
   }
@@ -88,15 +137,15 @@ export class OrderService {
 
     await this.reservations.expireOne(id);
 
-    const order = await this.repo.owned(id, userId);
-
-    return orderDto(order, true);
+    return orderDto(
+      await this.repo.owned(id, userId),
+      true,
+      this.paymentEnabled,
+    );
   }
 
   async cancel(userId, id, reason) {
-    const initial = await this.repo.owned(id, userId);
-
-    if (!initial) {
+    if (!(await this.repo.owned(id, userId))) {
       throw new AppError(404, "NOT_FOUND", "Order not found.");
     }
 
@@ -110,12 +159,10 @@ export class OrderService {
       }
 
       if (order.status === "cancelled") {
-        return orderDto(order, true);
+        return orderDto(order, true, this.paymentEnabled);
       }
 
-      const policy = OrderPolicyFactory.forOrder(order);
-
-      if (!policy.canCancel(order)) {
+      if (!OrderPolicyFactory.forOrder(order).canCancel(order)) {
         throw new AppError(
           409,
           "ORDER_NOT_CANCELLABLE",
@@ -131,9 +178,11 @@ export class OrderService {
         tx,
       );
 
-      const updatedOrder = await this.repo.owned(id, userId, tx);
-
-      return orderDto(updatedOrder, true);
+      return orderDto(
+        await this.repo.owned(id, userId, tx),
+        true,
+        this.paymentEnabled,
+      );
     });
   }
 }

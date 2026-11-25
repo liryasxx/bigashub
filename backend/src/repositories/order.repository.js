@@ -153,8 +153,19 @@ export class OrderRepository {
       ],
     },
     payment_attempts: {
-      select: { state: true },
-    },
+  select: {
+    id: true,
+    provider: true,
+    state: true,
+    expected_amount_centavos: true,
+    expected_currency: true,
+    verified_amount_centavos: true,
+    verified_currency: true,
+    verified_at: true,
+    checkout_reference: true,
+    payment_reference: true,
+  },
+},
   };
 
   owned(id, userId, tx = this.db) {
