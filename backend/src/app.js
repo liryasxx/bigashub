@@ -29,8 +29,6 @@ import session from "express-session";
 import connectPg from "connect-pg-simple";
 import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
-import swaggerUi from "swagger-ui-express";
-import YAML from "yaml";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -378,22 +376,7 @@ app.use("/api", () => {
     );
   });
 
-  const spec = YAML.parse(
-    readFileSync(
-      path.join(projectRoot, "backend/openapi.yaml"),
-      "utf8",
-    ),
-  );
-
-  app.use(
-    "/api-docs",
-    swaggerUi.serve,
-    swaggerUi.setup(spec, {
-      customSiteTitle: "BigasHub API",
-    }),
-  );
-
-  app.use(errorHandler);
+app.use(errorHandler);
 
   return app;
 }

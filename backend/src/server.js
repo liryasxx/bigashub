@@ -193,7 +193,7 @@ if (apiOnly) {
 server.listen(port, preview ? "127.0.0.1" : "0.0.0.0", () => {
   console.log(
     `\nBigasHub is ready at http://localhost:${port}` +
-    `\nAPI documentation: http://localhost:${port}/api-docs\n`,
+    "\n",
   );
 });
 
