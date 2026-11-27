@@ -7,7 +7,7 @@ const save = (req) =>
   new Promise((resolve, reject) =>
     req.session.save((e) => (e ? reject(e) : resolve())),
   );
-export function controllers({ auth, catalog, catalogRepo, cart, inventory }) {
+export function controllers({ auth, catalog, catalogRepo, cart, inventory, activity = null }) {
   return {
     register: async (req, res) => {
       const user = await auth.register(req.validated.body);
@@ -17,12 +17,14 @@ export function controllers({ auth, catalog, catalogRepo, cart, inventory }) {
       ok(res, { user }, undefined, 201);
     },
     login: async (req, res) => {
-      const user = await auth.login(req.validated.body);
-      await rotate(req);
-      req.session.user = user;
-      await save(req);
-      ok(res, { user });
-    },
+const user = await auth.login(req.validated.body);
+await rotate(req);
+req.session.user = user;
+await save(req);
+try { if (user.role === "admin" && activity) await activity.signIn(user.id); }
+catch (error) { await new Promise((resolve) => req.session.destroy(() => resolve())); res.clearCookie("bigashub.sid", { path: "/" }); throw error; }
+ok(res, { user });
+},
     logout: async (req, res) => {
       await new Promise((resolve, reject) =>
         req.session.destroy((e) => (e ? reject(e) : resolve())),

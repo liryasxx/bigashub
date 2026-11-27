@@ -10,6 +10,7 @@ import { AdminCouponsPanel } from "../components/AdminCouponsPanel";
 import { AdminWorkspace } from "../components/AdminWorkspace";
 import { AdminDashboardPanel } from "../components/AdminDashboardPanel";
 import { AdminWebhookPanel } from "../components/AdminWebhookPanel";
+import { AdminActivityPanel } from "../components/AdminActivityPanel";
 export function AdminPage() {
   const { user, ready, online, setNotice } = useApp(),
     [rows, setRows] = useState([]),
@@ -167,6 +168,7 @@ export function AdminPage() {
         </div>
         <AdminDashboardPanel />
         <AdminWebhookPanel />
+<AdminActivityPanel />
       </AdminWorkspace>
 
       <dialog

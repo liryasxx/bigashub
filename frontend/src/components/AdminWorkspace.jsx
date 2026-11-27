@@ -18,12 +18,7 @@ import {
 } from "react-router-dom";
 
 import {
-  ChartNoAxesCombined,
-  ClipboardList,
-  Package,
-  Scale,
-  Ticket,
-  Webhook,
+  ChartNoAxesCombined, ClipboardList, History, Package, Scale, Ticket, Webhook,
 } from "lucide-react";
 
 const WorkspaceContext = createContext(null);
@@ -62,12 +57,8 @@ const tabs = [
     icon: Ticket,
     child: 1,
   },
-  {
-    key: "webhooks",
-    label: "Webhook events",
-    icon: Webhook,
-    child: 5,
-  },
+  { key: "webhooks", label: "Webhook events", icon: Webhook, child: 5 },
+{ key: "activity", label: "Activity log", icon: History, child: 6 },
 ];
 
 export function AdminWorkspace({ children }) {

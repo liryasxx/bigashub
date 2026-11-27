@@ -1,20 +1,26 @@
 import { createHash } from "node:crypto";
 import { AppError } from "../middleware/errors.js";
+import {
+  recordAdminActivity,
+  couponActivity,
+} from "../utils/admin-activity.js";
 
 const revision = (row) =>
   createHash("sha256")
-    .update(JSON.stringify([
-      row.id,
-      row.code,
-      row.type,
-      row.value,
-      row.min_spend_centavos,
-      row.starts_at.toISOString(),
-      row.expires_at.toISOString(),
-      row.total_limit,
-      row.per_customer_limit,
-      row.active,
-    ]))
+    .update(
+      JSON.stringify([
+        row.id,
+        row.code,
+        row.type,
+        row.value,
+        row.min_spend_centavos,
+        row.starts_at.toISOString(),
+        row.expires_at.toISOString(),
+        row.total_limit,
+        row.per_customer_limit,
+        row.active,
+      ]),
+    )
     .digest("hex");
 
 function dto(row, usage = { committed: 0, reserved: 0 }) {
@@ -117,6 +123,8 @@ export class AdminCouponService {
       return await this.repo.transaction(async (tx) => {
         await this.authorize(actorId, tx);
 
+        let before = null;
+
         if (id) {
           const current = await this.repo.lock(id, tx);
 
@@ -166,6 +174,8 @@ export class AdminCouponService {
               "Limits cannot be lower than paid and reserved coupon uses.",
             );
           }
+
+          before = couponActivity(current);
         }
 
         if (
@@ -182,6 +192,14 @@ export class AdminCouponService {
         const row = id
           ? await this.repo.update(id, fields(input), tx)
           : await this.repo.create(fields(input), tx);
+
+        await recordAdminActivity(tx, actorId, {
+          action: id ? "coupon.updated" : "coupon.created",
+          subjectId: row.id,
+          subjectLabel: row.code,
+          before,
+          after: couponActivity(row),
+        });
 
         const usage = await this.repo.usage([row.id], tx);
 

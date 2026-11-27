@@ -1,4 +1,8 @@
 import express from "express";
+import { AdminActivityRepository } from "./repositories/admin-activity.repository.js";
+import { AdminActivityService } from "./services/admin-activity.service.js";
+import { adminActivityControllers } from "./controllers/admin-activity.controller.js";
+import { adminActivityRoutes } from "./routes/admin-activity.routes.js";
 import { NotificationRepository } from "./repositories/notification.repository.js";
 import { NotificationService } from "./services/notification.service.js";
 import { notificationControllers } from "./controllers/notification.controller.js";
@@ -257,13 +261,8 @@ export function createApp(
 
   app.use("/api/v1", limiter(300, 60000));
 
-  const c = controllers({
-    auth,
-    catalog,
-    catalogRepo,
-    cart,
-    inventory,
-  });
+  const activity = new AdminActivityService(new AdminActivityRepository(db.prisma));
+const c = controllers({ auth, catalog, catalogRepo, cart, inventory, activity });
 
   app.use(
     "/api/v1",
@@ -370,7 +369,8 @@ export function createApp(
     ),
   );
 
-  app.use("/api", () => {
+  app.use("/api/v1/admin/activity", adminActivityRoutes(adminActivityControllers(activity)));
+app.use("/api", () => {
     throw new AppError(
       404,
       "NOT_FOUND",

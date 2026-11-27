@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { AppError } from "../middleware/errors.js";
 import { productDto } from "./catalog.service.js";
+import { recordAdminActivity, productActivity } from "../utils/admin-activity.js";
 
 const WEIGHTS = [1000, 5000, 25000, 50000];
 
@@ -75,8 +76,8 @@ export class AdminProductService {
     try {
       return await this.repo.transaction(async (tx) => {
         await this.authorize(actorId, tx);
-
-        if (id) {
+let before = null;
+if (id) {
           const current = await this.repo.lock(id, tx);
 
           if (!current) {
@@ -94,12 +95,9 @@ export class AdminProductService {
               "Another update changed this product. Close the editor, refresh products and open it again.",
             );
           }
-        }
-
-        const category = await this.repo.category(
-          input.categoryId,
-          tx,
-        );
+        before = productActivity(current);
+}
+const category = await this.repo.category(input.categoryId, tx);
 
         if (!category?.active) {
           throw new AppError(
@@ -119,8 +117,7 @@ export class AdminProductService {
               .replace(/^-|-$/g, "")
               .slice(0, 80) || "rice";
 
-          return productDto(
-            await this.repo.create({
+          const created = await this.repo.create({
               ...fields(input),
               slug: `${slug}-${suffix}`,
 
@@ -150,9 +147,9 @@ export class AdminProductService {
                     discount_bps: 400,
                   },
                 ],
-              },
-            }, tx),
-          );
+              }}, tx);
+await recordAdminActivity(tx, actorId, { action: "product.created", subjectId: created.id, subjectLabel: created.name, after: productActivity(created) });
+return productDto(created);
         }
 
         await this.repo.update(id, {
@@ -170,7 +167,9 @@ export class AdminProductService {
           );
         }
 
-        return productDto(await this.repo.get(id, tx));
+        const updated = await this.repo.get(id, tx);
+await recordAdminActivity(tx, actorId, { action: "product.updated", subjectId: id, subjectLabel: updated.name, before, after: productActivity(updated) });
+return productDto(updated);
       });
     } catch (error) {
       if (error.code === "P2002") {

@@ -76,7 +76,8 @@ export async function createDatabase({
       );
     }
 
-    let prisma;
+    if (embedded && migrate) { await pool.query(await readFile(path.join(projectRoot, "backend/src/models/admin-activity.sql"), "utf8")); }
+let prisma;
     if (client) {
       const { PrismaClient } = await import("@prisma/client");
       prisma = new PrismaClient({ adapter: new PrismaPg(pool) });

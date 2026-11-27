@@ -1,5 +1,6 @@
 import { OrderRepository } from "./order.repository.js";
 import { notifyOrder } from "../utils/order-notifications.js";
+import { recordAdminActivity } from "../utils/admin-activity.js";
 
 const customer = {
   select: {
@@ -115,6 +116,7 @@ export class AdminOrderRepository extends OrderRepository {
     } });
 
     await notifyOrder(tx, order.id, nextStatus);
+await recordAdminActivity(tx, actorId, { action: "order.status_changed", subjectId: order.id, subjectLabel: order.order_number, before: { status: order.status }, after: { status: nextStatus }, reason });
 
     return this.get(order.id, tx);
   }

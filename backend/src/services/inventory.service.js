@@ -1,4 +1,5 @@
 import { AppError } from "../middleware/errors.js";
+import { recordAdminActivity } from "../utils/admin-activity.js";
 export const inventoryDto = (r) => ({
   productId: r.product_id,
   productName: r.products.name,
@@ -52,8 +53,10 @@ export class InventoryService {
           reason: input.reason,
         },
       });
-      return {
-        id: movement.id,
+      const product = await tx.products.findUnique({ where: { id: input.productId }, select: { name: true } });
+await recordAdminActivity(tx, actor, { action: "inventory.adjusted", subjectId: input.productId, subjectLabel: product.name, before: { onHandGrams: Number(row.on_hand_grams) }, after: { onHandGrams: next }, reason: input.reason });
+return {
+id: movement.id,
         productId: movement.product_id,
         deltaGrams: Number(movement.delta_grams),
         beforeGrams: Number(movement.before_grams),
