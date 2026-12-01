@@ -16,6 +16,7 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
+
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { useApp } from "../context/AppContext";
 import { RicePhotoCredits } from "./RiceArt";
@@ -24,11 +25,7 @@ import { InstallAppBanner } from "./InstallAppBanner";
 
 function Brand() {
   return (
-    <Link
-      className="bh-brand"
-      to="/"
-      aria-label="BigasHub home"
-    >
+    <Link className="bh-brand" to="/">
       <svg
         viewBox="0 0 40 40"
         width="40"
@@ -88,9 +85,7 @@ export function Layout() {
 
   useEffect(() => {
     setSearch(
-      new URLSearchParams(location.search).get(
-        "search",
-      ) || "",
+      new URLSearchParams(location.search).get("search") || "",
     );
   }, [location.search]);
 
@@ -137,6 +132,7 @@ export function Layout() {
           <form
             className="bh-search"
             role="search"
+            autoComplete="off"
             onSubmit={findRice}
           >
             <label
@@ -148,8 +144,14 @@ export function Layout() {
 
             <input
               id="bh-search"
+              name="catalogSearch"
               type="search"
-              placeholder="Search rice, varieties or brands"
+              placeholder="Search the rice catalog"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              enterKeyHint="search"
               maxLength={100}
               value={search}
               onChange={(event) =>
@@ -161,7 +163,8 @@ export function Layout() {
               type="submit"
               aria-label="Search rice"
             >
-              <Search size={21} />
+              <Search size={18} aria-hidden="true" />
+              <span>Search</span>
             </button>
           </form>
 
@@ -169,16 +172,18 @@ export function Layout() {
             <Link
               to={account}
               className="bh-account"
+              aria-label={
+                user
+                  ? `${user.displayName || "Your"} account`
+                  : "Sign in to your account"
+              }
             >
-              <UserRound size={22} />
+              <UserRound
+                size={22}
+                aria-hidden="true"
+              />
 
               <span>
-                <small>
-                  {user
-                    ? "Welcome back"
-                    : "Your account"}
-                </small>
-
                 <strong>
                   {user?.displayName || "Sign in"}
                 </strong>
@@ -190,17 +195,26 @@ export function Layout() {
               className="bh-cart"
               aria-label={`Cart, ${count} packs`}
             >
-              <ShoppingBag size={22} />
+              <ShoppingBag
+                size={22}
+                aria-hidden="true"
+              />
+
               <span>Cart</span>
               <b>{count}</b>
             </Link>
-                      <NotificationBell />
+
+            <NotificationBell />
           </div>
         </div>
-        <nav className="bh-nav" aria-label="Main navigation">
+
+        <nav
+          className="bh-nav"
+          aria-label="Main navigation"
+        >
           <div className="page-width">
             <NavLink to="/" end>
-              <Store size={17} />
+              <Store size={17} aria-hidden="true" />
               Shop rice
             </NavLink>
 
@@ -209,7 +223,7 @@ export function Layout() {
             </Link>
 
             <NavLink to="/rice-assistant">
-              <Sparkles size={17} />
+              <Sparkles size={17} aria-hidden="true" />
               Rice finder
             </NavLink>
 
@@ -238,7 +252,8 @@ export function Layout() {
           className="offline-banner"
           role="status"
         >
-          <WifiOff size={16} />
+          <WifiOff size={16} aria-hidden="true" />
+
           You’re offline. Saved catalog information
           may be out of date.
         </div>
@@ -254,25 +269,26 @@ export function Layout() {
             <Brand />
 
             <p>
-              Rice for the week. Rice for the whole
-              table.
+              Rice for the week. Rice for the whole table.
             </p>
           </div>
 
           <nav aria-label="Footer navigation">
             <Link to="/">Shop rice</Link>
+
             <Link to="/rice-assistant">
               Find my rice
             </Link>
-            <Link to="/orders">Track orders</Link>
+
+            <Link to="/orders">
+              Track orders
+            </Link>
           </nav>
 
           <p className="bh-demo-note">
-            Academic demo. Sample prices and repack
-            sizes.
+            Academic demo. Sample prices and repack sizes.
             <br />
-            Maya payments use the sandbox
-            environment.
+            Maya payments use the sandbox environment.
           </p>
         </div>
 
@@ -305,7 +321,7 @@ export function Layout() {
             to={to}
             end={to === "/"}
           >
-            <Icon size={20} />
+            <Icon size={20} aria-hidden="true" />
             <span>{label}</span>
           </NavLink>
         ))}
@@ -317,10 +333,11 @@ export function Layout() {
 
           <button
             className="icon-button"
+            type="button"
             aria-label="Dismiss notification"
             onClick={() => setNotice("")}
           >
-            <X size={17} />
+            <X size={17} aria-hidden="true" />
           </button>
         </div>
       )}
@@ -338,6 +355,7 @@ export function Layout() {
           <div>
             <button
               className="button small"
+              type="button"
               onClick={() => updateServiceWorker(true)}
             >
               Reload
@@ -345,6 +363,7 @@ export function Layout() {
 
             <button
               className="button secondary small"
+              type="button"
               onClick={() => setNeedRefresh(false)}
             >
               Dismiss
@@ -366,7 +385,7 @@ export function EmptyState({
   return (
     <div className="empty-state">
       <span className="empty-icon">
-        <Icon size={32} />
+        <Icon size={32} aria-hidden="true" />
       </span>
 
       <h1>{title}</h1>

@@ -23,6 +23,7 @@ import "./rice-assistant.css";
 import "./styles.css";
 import "./retail.css";
 import "./professional.css";
+import "./storefront.css";
 
 function loadPage(loader, exportName) {
   return lazy(async () => {

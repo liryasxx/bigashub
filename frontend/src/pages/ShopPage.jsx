@@ -218,7 +218,7 @@ export function ShopPage() {
             </summary>
 
             <div className="bh-filter-content">
-                            <h2>Refine your selection</h2>
+                            <h2>Availability</h2>
 
               {categoryError && (
                 <p className="bh-card-error">
@@ -319,14 +319,11 @@ export function ShopPage() {
           {bulk && (
             <div className="bh-bulk-note">
               <strong>
-                More rice, clearer savings.
+                Bulk pricing
               </strong>
 
               <p>
-                Select a larger pack to see its
-                quoted price. Eligible savings
-                are checked again against the
-                combined quantity in your cart.
+Eligible quantity discounts are calculated for your selected products. Review the savings in your cart before checkout.
               </p>
 
               <button
