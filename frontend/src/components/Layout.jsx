@@ -20,6 +20,7 @@ import { useRegisterSW } from "virtual:pwa-register/react";
 import { useApp } from "../context/AppContext";
 import { RicePhotoCredits } from "./RiceArt";
 import { NotificationBell } from "./NotificationBell";
+import { InstallAppBanner } from "./InstallAppBanner";
 
 function Brand() {
   return (
@@ -81,7 +82,6 @@ export function Layout() {
   const account = user ? "/account" : "/login";
 
   const {
-    offlineReady: [offlineReady, setOfflineReady],
     needRefresh: [needRefresh, setNeedRefresh],
     updateServiceWorker,
   } = useRegisterSW();
@@ -335,41 +335,27 @@ export function Layout() {
         </div>
       )}
 
-      {(needRefresh || offlineReady) && (
-        <div
-          className="update-prompt"
-          role="status"
-        >
-          <strong>
-            {needRefresh
-              ? "A new version is ready."
-              : "Catalog saved for offline browsing."}
-          </strong>
+      <InstallAppBanner
+        blocked={needRefresh || Boolean(notice)}
+      />
 
-          <p>
-            {needRefresh
-              ? "Reload to use the latest version."
-              : "Ordering and payments require a connection."}
-          </p>
+      {needRefresh && (
+        <div className="update-prompt" role="status">
+          <strong>A new version is ready.</strong>
+
+          <p>Reload to use the latest version.</p>
 
           <div>
-            {needRefresh && (
-              <button
-                className="button small"
-                onClick={() =>
-                  updateServiceWorker(true)
-                }
-              >
-                Reload
-              </button>
-            )}
+            <button
+              className="button small"
+              onClick={() => updateServiceWorker(true)}
+            >
+              Reload
+            </button>
 
             <button
               className="button secondary small"
-              onClick={() => {
-                setNeedRefresh(false);
-                setOfflineReady(false);
-              }}
+              onClick={() => setNeedRefresh(false)}
             >
               Dismiss
             </button>
