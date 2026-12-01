@@ -49,10 +49,7 @@ const CartPage = loadPage(
   "CartPage",
 );
 
-const AuthPage = loadPage(
-  () => import("./pages/AccountPages.jsx"),
-  "AuthPage",
-);
+const AuthPage = loadPage(() => import("./pages/AuthPage.jsx"), "AuthPage");
 
 const AccountPage = loadPage(
   () => import("./pages/AccountPages.jsx"),

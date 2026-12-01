@@ -130,16 +130,6 @@ export function Layout() {
         Skip to content
       </a>
 
-      <div className="bh-utility">
-        <div className="page-width">
-          <span>
-            BY THE KILO. BY THE SACK. YOUR CHOICE.
-          </span>
-
-          <span>Maya sandbox · Demo store</span>
-        </div>
-      </div>
-
       <header className="bh-header">
         <div className="page-width bh-header-row">
           <Brand />

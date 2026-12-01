@@ -24,8 +24,8 @@ body button, body input, body select, body textarea { border-radius: 8px; }
 body input, body select, body textarea { accent-color: var(--copper); }
 
 body :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline: 3px solid var(--copper);
-  outline-offset: 3px;
+  outline: 2px solid #284b59;
+  outline-offset: 2px;
 }
 
 body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
