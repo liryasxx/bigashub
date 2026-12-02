@@ -63,7 +63,7 @@ export function AppProvider({ children }) {
     return () => window.removeEventListener("bigashub:session-expired", expired);
   }, [user]);
   const refreshCart = useCallback(async () => {
-    if (!user) {
+    if (!user || user.role === "admin") {
       setCart(null);
       return;
     }
@@ -98,6 +98,14 @@ export function AppProvider({ children }) {
     setCart(null);
   }
   async function add(packOptionId, quantity) {
+    if (user?.role === "admin") {
+      const e = new Error(
+        "Use a customer account to place orders.",
+      );
+
+      e.status = 403;
+      throw e;
+    }
     if (!user) {
       const e = new Error("Sign in to save rice to your cart.");
       e.status = 401;

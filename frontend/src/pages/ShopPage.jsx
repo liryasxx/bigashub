@@ -23,7 +23,7 @@ const LIMIT = 12;
 
 export function ShopPage() {
   const [params, setParams] = useSearchParams();
-  const { online } = useApp();
+  const { online, user } = useApp();
 
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
@@ -261,7 +261,11 @@ export function ShopPage() {
                   pack sizes before adding.
                 </p>
 
-                <Link to="/?bulk=true#rice-catalog">
+                <Link to={
+  user?.role === "admin"
+    ? "/store-preview?bulk=true#rice-catalog"
+    : "/?bulk=true#rice-catalog"
+}>
                   About bulk pricing
                   <ArrowRight size={14} />
                 </Link>

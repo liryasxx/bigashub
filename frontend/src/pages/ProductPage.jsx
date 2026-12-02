@@ -92,7 +92,11 @@ export function ProductPage() {
   return (
     <div className="page-width detail-page">
       <nav className="breadcrumb" aria-label="Breadcrumb">
-        <Link to="/">Shop rice</Link>
+        <Link
+  to={user?.role === "admin" ? "/store-preview" : "/"}
+>
+  Shop rice
+</Link>
         <ChevronRight size={14} />
         <span>{product.name}</span>
       </nav>
@@ -166,7 +170,7 @@ export function ProductPage() {
           </div>
           <div className="quote-strip">
             <span>
-              {kg((selected?.weightGrams || 0) * count)} in your basket
+              {kg((selected?.weightGrams || 0) * count)} selected
             </span>
             <strong>
               {quote

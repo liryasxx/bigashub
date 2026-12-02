@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Plus } from "lucide-react";
+import { ArrowUpRight, ShoppingBasket } from "lucide-react";
 import { api, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { RiceArt } from "./RiceArt";
+import "../product-card.css";
 
 export function ProductCard({ product }) {
   const { user, add, online } = useApp();
   const navigate = useNavigate();
+  const groupId = useId();
 
   const packs = product.packOptions.filter(
     (pack) => pack.active !== false,
@@ -24,21 +26,55 @@ export function ProductCard({ product }) {
 
   const available = Boolean(
     selected &&
-      selected.weightGrams <= product.availableGrams,
+    selected.weightGrams <= product.availableGrams,
   );
 
-  const key = `${product.id}:${selected?.id}:${product.version}:${product.availableGrams}`;
+  const hasStock = packs.some(
+    (pack) => pack.weightGrams <= product.availableGrams,
+  );
+
+  const isAdmin = user?.role === "admin";
+
+  const key =
+    `${product.id}:${selected?.id}:` +
+    `${product.version}:${product.availableGrams}`;
 
   const [quote, setQuote] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const submitting = useRef(false);
+
   const current = quote?.key === key ? quote : null;
 
   const href =
     `/rice/${product.id}` +
     (selected ? `?pack=${selected.id}` : "");
+
+  const priced =
+    online &&
+    available &&
+    current?.price != null;
+
+  const priceText = !online
+    ? "Reconnect for price"
+    : !packs.length
+      ? "No packs available"
+      : !available
+        ? "Pack unavailable"
+        : current?.price != null
+          ? money(current.price)
+          : current?.error
+            ? "Price unavailable"
+            : "Checking price…";
+
+  const stockText = !online
+    ? "Offline catalog"
+    : !hasStock
+      ? "Out of stock"
+      : !available
+        ? "Pack unavailable"
+        : "In stock";
 
   useEffect(() => {
     if (!selected || !available || !online) return;
@@ -50,7 +86,8 @@ export function ProductCard({ product }) {
 
       setQuote({
         key,
-        error: "Price check timed out. Open product to retry.",
+        error:
+          "Price check timed out. Open product details to retry.",
       });
     }, 25000);
 
@@ -91,14 +128,7 @@ export function ProductCard({ product }) {
   }, [key, online, available]);
 
   async function addPack() {
-    if (
-      submitting.current ||
-      !available ||
-      !online ||
-      current?.price == null
-    ) {
-      return;
-    }
+    if (submitting.current || isAdmin || !priced) return;
 
     if (!user) {
       navigate(
@@ -122,128 +152,162 @@ export function ProductCard({ product }) {
   }
 
   return (
-    <article className="bh-product">
-      <Link
-        className="bh-product-photo"
-        to={href}
-        aria-label={`View ${product.name}`}
-      >
-        <RiceArt
-          category={product.categoryName}
-          name={product.name}
-          src={product.imageUrl}
-        />
-
-        {!available && (
-          <span className="bh-stock-label">
-            Unavailable
-          </span>
-        )}
-      </Link>
-
-      <div className="bh-product-body">
-        <span className="bh-product-category">
-          {product.categoryName}
-        </span>
-
-        <h3>
-          <Link to={href}>{product.name}</Link>
-        </h3>
-
-        <p className="bh-unit-price">
-          {money(product.basePriceCentavosPerKg)}
-          {" "}
-          <span>/ kg base price</span>
-        </p>
-
-        <label className="bh-pack-select">
-          <span className="sr-only">
-            Pack size for {product.name}
-          </span>
-
-          <select
-            value={selected?.id || ""}
-            disabled={busy || !packs.length}
-            onChange={(event) => {
-              setPackId(event.target.value);
-              setError("");
-            }}
-          >
-            {packs.map((pack) => (
-              <option
-                key={pack.id}
-                value={pack.id}
-                disabled={
-                  pack.weightGrams >
-                  product.availableGrams
-                }
-              >
-                {pack.label}
-                {pack.weightGrams >
-                product.availableGrams
-                  ? " · Out of stock"
-                  : ""}
-              </option>
-            ))}
-
-            {!packs.length && (
-              <option value="">
-                No packs available
-              </option>
-            )}
-          </select>
-        </label>
-
-        <div
-          className="bh-pack-price"
-          aria-live="polite"
+    <article
+      className="bh-rice-card"
+      aria-labelledby={`${groupId}-title`}
+    >
+      <div className="bh-rice-visual">
+        <Link
+          className="bh-rice-photo"
+          to={href}
+          aria-label={`View ${product.name}`}
         >
-          <strong>
-            {!online
-              ? "Offline"
-              : !available
-                ? "Sold out"
-                : current?.price != null
-                  ? money(current.price)
-                  : current?.error
-                    ? "Price unavailable"
-                    : "Checking price…"}
-          </strong>
+          <RiceArt
+            category={product.categoryName}
+            name={product.name}
+            src={product.imageUrl}
+          />
+        </Link>
 
-          <small>
-            per pack · delivery extra
-          </small>
-        </div>
-
-        <button
-          className="button bh-add"
-          onClick={addPack}
-          disabled={
-            busy ||
-            !online ||
-            !available ||
-            current?.price == null
+        <span
+          className={
+            "bh-rice-stock" +
+            (online && available ? " is-available" : "")
           }
         >
-          <Plus size={17} />
-          {busy ? "Adding…" : "Add to cart"}
-        </button>
+          <span aria-hidden="true" />
+          {stockText}
+        </span>
+      </div>
 
-        {(error || current?.error) && (
-          <p
-            className="bh-card-error"
-            role="alert"
+      <div className="bh-rice-body">
+        <div className="bh-rice-heading">
+          <span className="bh-rice-category">
+            {product.categoryName}
+          </span>
+
+          <h3 id={`${groupId}-title`}>
+            <Link to={href}>{product.name}</Link>
+          </h3>
+
+          <p className="bh-rice-base">
+            {money(product.basePriceCentavosPerKg)}
+            {" / kg base price"}
+          </p>
+        </div>
+
+        <fieldset
+          className="bh-rice-packs"
+          disabled={busy}
+        >
+          <legend>
+            Pack size
+            <span className="sr-only">
+              {" for "}{product.name}
+            </span>
+          </legend>
+
+          <div className="bh-rice-pack-options">
+            {packs.map((pack) => (
+              <label
+                className="bh-rice-pack"
+                key={pack.id}
+              >
+                <input
+                  type="radio"
+                  name={`${groupId}-pack`}
+                  value={pack.id}
+                  checked={selected?.id === pack.id}
+                  disabled={
+                    pack.weightGrams >
+                    product.availableGrams
+                  }
+                  onChange={() => {
+                    setPackId(pack.id);
+                    setError("");
+                  }}
+                />
+
+                <span>
+                  {pack.label}
+
+                  {pack.weightGrams >
+                    product.availableGrams && (
+                    <span className="sr-only">
+                      {" — unavailable"}
+                    </span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {!packs.length && (
+            <p className="bh-rice-no-packs">
+              No pack sizes available.
+            </p>
+          )}
+        </fieldset>
+
+        <div className="bh-rice-purchase">
+          <div
+            className={
+              "bh-rice-price" +
+              (priced ? "" : " is-message")
+            }
+            aria-live="polite"
+            aria-atomic="true"
           >
+            <strong>{priceText}</strong>
+
+            <small>
+              {selected
+                ? `${selected.label} · delivery extra`
+                : "Choose another rice variety"}
+            </small>
+          </div>
+
+          {!isAdmin && (
+            <button
+              type="button"
+              className="bh-add bh-rice-add"
+              onClick={addPack}
+              disabled={busy || !priced}
+              aria-label={
+                busy
+                  ? `Adding ${product.name}`
+                  : `Add ${selected?.label || "pack"} of ${product.name} to basket`
+              }
+            >
+              <ShoppingBasket
+                size={17}
+                aria-hidden="true"
+              />
+
+              <span>
+                {busy ? "Adding…" : "Add pack"}
+              </span>
+            </button>
+          )}
+
+          <Link
+            to={href}
+            className="bh-rice-details"
+          >
+            Product details
+            <ArrowUpRight
+              size={15}
+              aria-hidden="true"
+            />
+          </Link>
+        </div>
+
+        {(error ||
+          (online && available && current?.error)) && (
+          <p className="bh-rice-error" role="alert">
             {error || current.error}
           </p>
         )}
-
-        <Link
-          to={href}
-          className="bh-product-details"
-        >
-          View details
-        </Link>
       </div>
     </article>
   );

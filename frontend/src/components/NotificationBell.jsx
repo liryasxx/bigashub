@@ -243,10 +243,8 @@ export function NotificationBell() {
       }
     };
 
-    document.addEventListener(
-      "pointerdown",
-      outside,
-    );
+document.addEventListener("pointerdown", outside);
+document.addEventListener("focusin", outside);
 
     document.addEventListener(
       "keydown",
@@ -256,6 +254,11 @@ export function NotificationBell() {
     return () => {
       document.removeEventListener(
         "pointerdown",
+        outside,
+      );
+
+      document.removeEventListener(
+        "focusin",
         outside,
       );
 

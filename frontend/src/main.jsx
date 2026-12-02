@@ -13,10 +13,8 @@ import {
 } from "react-router-dom";
 
 import { AppProvider } from "./context/AppContext";
-import {
-  Layout,
-  EmptyState,
-} from "./components/Layout";
+import { Layout, EmptyState } from "./components/Layout";
+import { StorePreview } from "./components/AdminLayout";
 
 import "./admin-orders.css";
 import "./rice-assistant.css";
@@ -24,6 +22,7 @@ import "./styles.css";
 import "./retail.css";
 import "./professional.css";
 import "./storefront.css";
+import "./toast.css";
 
 function loadPage(loader, exportName) {
   return lazy(async () => {
@@ -150,10 +149,16 @@ createRoot(
       <Routes>
         <Route element={<Layout />}>
           <Route element={<PageContent />}>
-            <Route
-              index
-              element={<ShopPage />}
-            />
+            <Route index element={<ShopPage />} />
+
+<Route
+  path="store-preview"
+  element={
+    <StorePreview>
+      <ShopPage />
+    </StorePreview>
+  }
+/>
 
             <Route
               path="rice/:id"

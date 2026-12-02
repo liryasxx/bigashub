@@ -22,6 +22,8 @@ import { useApp } from "../context/AppContext";
 import { RicePhotoCredits } from "./RiceArt";
 import { NotificationBell } from "./NotificationBell";
 import { InstallAppBanner } from "./InstallAppBanner";
+import { AdminLayout } from "./AdminLayout";
+import { BasketMenu } from "./BasketMenu";
 
 function Brand() {
   return (
@@ -68,7 +70,8 @@ export function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [search, setSearch] = useState("");
+const [search, setSearch] = useState("");
+const [basketOpen, setBasketOpen] = useState(false);
 
   const count =
     cart?.items?.reduce(
@@ -90,7 +93,9 @@ export function Layout() {
   }, [location.search]);
 
   useEffect(() => {
-    document.title = "BigasHub · The rice store";
+    document.title = user?.role === "admin"
+  ? "BigasHub · Store administration"
+  : "BigasHub · The rice store";
 
     const frame = requestAnimationFrame(() => {
       const target = document.getElementById(
@@ -105,7 +110,18 @@ export function Layout() {
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [location.pathname, location.hash]);
+  }, [location.pathname, location.hash, user?.role]);
+
+  if (user?.role === "admin") {
+    return (
+      <AdminLayout
+        brand={<Brand />}
+        needRefresh={needRefresh}
+        onReload={() => updateServiceWorker(true)}
+        onDismissUpdate={() => setNeedRefresh(false)}
+      />
+    );
+  }
 
   function findRice(event) {
     event.preventDefault();
@@ -190,19 +206,7 @@ export function Layout() {
               </span>
             </Link>
 
-            <Link
-              to="/cart"
-              className="bh-cart"
-              aria-label={`Cart, ${count} packs`}
-            >
-              <ShoppingBag
-                size={22}
-                aria-hidden="true"
-              />
-
-              <span>Cart</span>
-              <b>{count}</b>
-            </Link>
+            <BasketMenu onOpenChange={setBasketOpen} />
 
             <NotificationBell />
           </div>
@@ -343,7 +347,7 @@ export function Layout() {
       )}
 
       <InstallAppBanner
-        blocked={needRefresh || Boolean(notice)}
+        blocked={basketOpen || needRefresh || Boolean(notice)}
       />
 
       {needRefresh && (

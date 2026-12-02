@@ -1,0 +1,127 @@
+body .toast {
+  position: fixed;
+  top: auto;
+  right: 24px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  left: auto;
+  z-index: 170;
+
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 12px;
+
+  width: 410px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 120px);
+  min-height: 78px;
+  margin: 0;
+  padding: 12px 10px 12px 16px;
+
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform: none;
+
+  border: 1px solid #d7dfd3;
+  border-left: 4px solid #58775a;
+  border-radius: 5px;
+  background: #fff;
+  color: #293e35;
+  box-shadow: 0 10px 32px #233b2921;
+
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+
+  animation: bh-toast-enter 180ms ease-out;
+}
+
+body .toast::before {
+  content: "";
+  display: block;
+  width: 34px;
+  height: 34px;
+  border: 1px solid #dce5d5;
+  border-radius: 5px;
+  background-color: #eff4e9;
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='%23314e3d'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='12'%20r='9'/%3E%3Cpath%20d='M12%2011v5M12%208h.01'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 20px;
+}
+
+body .toast .icon-button {
+  display: grid;
+  place-items: center;
+  align-self: start;
+
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  margin: 0;
+  padding: 0;
+
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #596b5c;
+}
+
+body .toast .icon-button:hover {
+  border-color: #dce5d5;
+  background: #eff4e9;
+  color: #293e35;
+}
+
+body .toast .icon-button:focus-visible {
+  outline: 2px solid #365a42;
+  outline-offset: -3px;
+}
+
+/* Move above the page when the app update prompt appears. */
+body:has(.update-prompt) div.toast {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  bottom: auto;
+}
+
+@keyframes bh-toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 900px) {
+  body .toast {
+    right: 12px;
+    bottom: calc(
+      84px + env(safe-area-inset-bottom, 0px)
+    );
+    left: 12px;
+
+    width: auto;
+    max-width: none;
+    gap: 10px;
+    padding-left: 12px;
+    font-size: 13px;
+  }
+
+  body.bh-admin-mode .toast {
+    bottom: calc(
+      16px + env(safe-area-inset-bottom, 0px)
+    );
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .toast {
+    animation: none;
+  }
+}

@@ -1,0 +1,352 @@
+.bh-rice-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: #fff;
+  border: 1px solid #d8ded6;
+  border-radius: 5px;
+  overflow: hidden;
+  color: #293e35;
+}
+
+.bh-rice-card:focus-within {
+  border-color: #607866;
+}
+
+.bh-rice-visual {
+  position: relative;
+  border-bottom: 1px solid #e7eae3;
+}
+
+.bh-rice-photo {
+  display: block;
+  padding: 38px 20px 18px;
+  background: #fff;
+}
+
+.bh-rice-photo .rice-art.rice-photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 4;
+  border-radius: 0;
+  background: #fff;
+}
+
+.bh-rice-photo .rice-photo img {
+  object-fit: contain;
+  background: #fff;
+}
+
+.bh-rice-photo .rice-photo-note {
+  display: none;
+}
+
+.bh-rice-stock {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  background: #f3f4ef;
+  color: #5e665e;
+  font-size: 10px;
+  line-height: 1.4;
+  pointer-events: none;
+}
+
+.bh-rice-stock > span {
+  width: 5px;
+  height: 5px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.bh-rice-stock.is-available {
+  color: #365a42;
+  background: #eef3e9;
+}
+
+.bh-rice-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 17px;
+}
+
+.bh-rice-category {
+  display: block;
+  color: #61705f;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+body .bh-rice-card h3 {
+  min-height: 4.35em;
+  margin: 8px 0;
+  color: #293e35;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.bh-rice-heading h3 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bh-rice-base {
+  margin: 0 0 18px;
+  color: #647063;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.bh-rice-packs {
+  min-width: 0;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+}
+
+.bh-rice-packs legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: #495a4c;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.bh-rice-pack-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.bh-rice-pack {
+  position: relative;
+  display: block;
+  min-width: 0;
+  margin: 0;
+}
+
+.bh-rice-pack input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+  opacity: 0;
+  clip-path: inset(50%);
+}
+
+.bh-rice-pack > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 4px;
+  border: 1px solid #d8ded6;
+  border-radius: 2px;
+  background: #fff;
+  color: #4a5b4e;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.bh-rice-pack input:checked + span {
+  border-color: #637d65;
+  background: #edf2e8;
+  color: #294631;
+  font-weight: 650;
+}
+
+.bh-rice-pack input:focus-visible + span {
+  outline: 2px solid #365a42;
+  outline-offset: 2px;
+}
+
+.bh-rice-pack input:disabled + span {
+  border-color: #e5e7e1;
+  background: #f5f5f2;
+  color: #6e746c;
+  cursor: not-allowed;
+}
+
+.bh-rice-packs:disabled .bh-rice-pack > span {
+  cursor: wait;
+}
+
+.bh-rice-no-packs {
+  margin: 0;
+  color: #647063;
+  font-size: 12px;
+}
+
+.bh-rice-purchase {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid #e4e8df;
+}
+
+.bh-rice-price {
+  display: grid;
+  gap: 4px;
+  min-height: 64px;
+  padding-bottom: 13px;
+}
+
+.bh-rice-price strong {
+  color: #293e35;
+  font-size: clamp(18px, 1.7vw, 24px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.bh-rice-price small {
+  color: #647063;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.bh-rice-price.is-message strong {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.bh-rice-card .bh-rice-add {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 8px;
+  border: 1px solid #314e3d;
+  border-radius: 3px;
+  background: #314e3d;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.bh-rice-add svg {
+  flex-shrink: 0;
+}
+
+.bh-rice-card .bh-rice-add:disabled {
+  background: #f0f2ec;
+  border-color: #dde2d7;
+  color: #6a7567;
+  opacity: 1;
+}
+
+.bh-rice-details {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 44px;
+  padding-top: 6px;
+  color: #4b6150;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.bh-rice-details svg {
+  flex-shrink: 0;
+}
+
+.bh-rice-details:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.bh-rice-error {
+  margin: 8px 0 0;
+  color: #9b382f;
+  font-size: 11px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+@media (hover: hover) {
+  .bh-rice-pack input:not(:checked):not(:disabled) + span:hover {
+    border-color: #91a28b;
+    background: #f7f8f3;
+  }
+
+  .bh-rice-card .bh-rice-add:hover:not(:disabled) {
+    background: #243c2e;
+    border-color: #243c2e;
+  }
+}
+
+@media (max-width: 650px) {
+  .bh-rice-photo {
+    padding: 35px 12px 14px;
+  }
+
+  .bh-rice-stock {
+    top: 10px;
+    left: 10px;
+    font-size: 9px;
+  }
+
+  .bh-rice-body {
+    padding: 12px;
+  }
+
+  .bh-rice-category {
+    font-size: 9px;
+  }
+
+  body .bh-rice-card h3 {
+    font-size: 14px;
+  }
+
+  .bh-rice-base {
+    min-height: 3.2em;
+    margin-bottom: 13px;
+    font-size: 10px;
+  }
+
+  .bh-rice-pack > span {
+    font-size: 11px;
+  }
+
+  .bh-rice-card .bh-rice-add {
+    gap: 6px;
+    font-size: 12px;
+  }
+
+  .bh-rice-details {
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .bh-rice-body {
+    padding: 10px;
+  }
+
+  .bh-rice-pack-options {
+    gap: 5px;
+  }
+}
