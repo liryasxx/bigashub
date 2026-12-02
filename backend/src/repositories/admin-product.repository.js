@@ -1,4 +1,44 @@
 export class AdminProductRepository {
+  async hasHistory(id, tx) {
+    const checks = await Promise.all([
+      tx.cart_items.findFirst({
+        where: { product_id: id },
+        select: { id: true },
+      }),
+      tx.order_items.findFirst({
+        where: { product_id: id },
+        select: { id: true },
+      }),
+      tx.inventory_reservations.findFirst({
+        where: { product_id: id },
+        select: { id: true },
+      }),
+      tx.stock_movements.findFirst({
+        where: { product_id: id },
+        select: { id: true },
+      }),
+    ]);
+
+    return checks.some(Boolean);
+  }
+
+  async remove(id, tx) {
+    await tx.price_tiers.deleteMany({
+      where: { product_id: id },
+    });
+
+    await tx.pack_options.deleteMany({
+      where: { product_id: id },
+    });
+
+    await tx.inventory.deleteMany({
+      where: { product_id: id },
+    });
+
+    await tx.products.delete({
+      where: { id },
+    });
+  }
   constructor(db) {
     this.db = db;
   }

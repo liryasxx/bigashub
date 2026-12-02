@@ -10,6 +10,7 @@ import {
 import { api, kg, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { ErrorBox } from "./Layout";
+import { AdminDeleteButton } from "./AdminDeleteButton";
 
 import "../admin-products.css";
 
@@ -649,17 +650,30 @@ export function AdminProductsPanel({ onChanged }) {
                 {product.active ? "Active" : "Inactive"}
               </span>
 
-              <button
-                className="button secondary small"
-                disabled={
-                  !online || busy || Boolean(editor)
-                }
-                onClick={() => open(product)}
-                aria-label={"Edit " + product.name}
-              >
-                <Pencil size={15} aria-hidden="true" />
-                Edit
-              </button>
+              <div className="bh-record-actions">
+  <AdminDeleteButton
+    kind="products"
+    item={product}
+    disabled={!online || busy || Boolean(editor)}
+    onBusy={setBusy}
+    onError={setError}
+    onDeleted={() => {
+      setRevision((value) => value + 1);
+      onChanged?.();
+    }}
+  />
+
+  <button
+    type="button"
+    className="button secondary small"
+    disabled={!online || busy || Boolean(editor)}
+    onClick={() => open(product)}
+    aria-label={"Edit " + product.name}
+  >
+    <Pencil size={15} aria-hidden="true" />
+    Edit
+  </button>
+</div>
             </article>
           ))}
         </div>

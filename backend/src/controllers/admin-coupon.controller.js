@@ -2,6 +2,15 @@ import { ok } from "../middleware/errors.js";
 
 export function adminCouponControllers(coupons) {
   return {
+    remove: async (req, res) => {
+      await coupons.remove(
+        req.session.user.id,
+        req.validated.params.id,
+        req.validated.body.expectedRevision,
+      );
+
+      res.status(204).end();
+    },
     list: async (req, res) => {
       const result = await coupons.list(
         req.session.user.id,

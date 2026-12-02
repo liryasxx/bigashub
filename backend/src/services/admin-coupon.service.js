@@ -69,6 +69,63 @@ const fields = (input) => ({
 });
 
 export class AdminCouponService {
+  async remove(actorId, id, expectedRevision) {
+    const message =
+      "This coupon has order or redemption history. " +
+      "Edit it and turn off Coupon enabled instead.";
+
+    try {
+      await this.repo.transaction(async (tx) => {
+        await this.authorize(actorId, tx);
+
+        const current = await this.repo.lockForDelete(id, tx);
+
+        if (!current) {
+          throw new AppError(
+            404,
+            "NOT_FOUND",
+            "Coupon not found.",
+          );
+        }
+
+        if (revision(current) !== expectedRevision) {
+          throw new AppError(
+            409,
+            "COUPON_CHANGED",
+            "This coupon changed. Refresh coupons before deleting it.",
+          );
+        }
+
+        if (await this.repo.hasHistory(current, tx)) {
+          throw new AppError(
+            409,
+            "COUPON_IN_USE",
+            message,
+          );
+        }
+
+        await this.repo.remove(id, tx);
+
+        await recordAdminActivity(tx, actorId, {
+          action: "coupon.deleted",
+          subjectId: id,
+          subjectLabel: current.code,
+          before: couponActivity(current),
+          reason: "Unused coupon deleted.",
+        });
+      });
+    } catch (error) {
+      if (error.code === "P2003") {
+        throw new AppError(
+          409,
+          "COUPON_IN_USE",
+          message,
+        );
+      }
+
+      throw error;
+    }
+  }
   constructor(repo) {
     this.repo = repo;
   }

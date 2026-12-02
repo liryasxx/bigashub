@@ -27,5 +27,16 @@ export function adminProductRoutes(c) {
   router.post("/", validate(productInput), c.create);
   router.put("/:id", params, validate(productUpdate), c.update);
 
+  router.delete(
+    "/:id",
+    params,
+    validate(
+      z.object({
+        expectedVersion: z.number().int().min(1).max(2147483646),
+      }).strict(),
+    ),
+    c.remove,
+  );
+
   return router;
 }

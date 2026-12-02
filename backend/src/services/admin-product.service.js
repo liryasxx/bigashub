@@ -16,6 +16,68 @@ const fields = (input) => ({
 });
 
 export class AdminProductService {
+  async remove(actorId, id, expectedVersion) {
+    const message =
+      "This product has stock, cart items or order/inventory history. " +
+      "Edit it and turn off Active in the storefront instead.";
+
+    try {
+      await this.repo.transaction(async (tx) => {
+        await this.authorize(actorId, tx);
+
+        const current = await this.repo.lock(id, tx);
+
+        if (!current) {
+          throw new AppError(
+            404,
+            "NOT_FOUND",
+            "Rice product not found.",
+          );
+        }
+
+        if (current.version !== expectedVersion) {
+          throw new AppError(
+            409,
+            "PRODUCT_CHANGED",
+            "This product changed. Refresh products before deleting it.",
+          );
+        }
+
+        if (
+          !current.inventory ||
+          current.inventory.on_hand_grams !== 0n ||
+          current.inventory.reserved_grams !== 0n ||
+          await this.repo.hasHistory(id, tx)
+        ) {
+          throw new AppError(
+            409,
+            "PRODUCT_IN_USE",
+            message,
+          );
+        }
+
+        await this.repo.remove(id, tx);
+
+        await recordAdminActivity(tx, actorId, {
+          action: "product.deleted",
+          subjectId: id,
+          subjectLabel: current.name,
+          before: productActivity(current),
+          reason: "Unused rice product deleted.",
+        });
+      });
+    } catch (error) {
+      if (error.code === "P2003") {
+        throw new AppError(
+          409,
+          "PRODUCT_IN_USE",
+          message,
+        );
+      }
+
+      throw error;
+    }
+  }
   constructor(repo) {
     this.repo = repo;
   }

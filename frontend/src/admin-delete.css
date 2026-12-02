@@ -1,0 +1,39 @@
+.bh-record-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.bh-record-actions .button {
+  min-height: 44px;
+  gap: 7px;
+}
+
+body .bh-record-actions .bh-admin-delete {
+  color: #922b21;
+  border-color: #c68179;
+  background: #fff;
+}
+
+body .bh-record-actions .bh-admin-delete:hover:not(:disabled) {
+  color: #751d15;
+  border-color: #922b21;
+  background: #fff4f2;
+}
+
+.bh-record-actions .bh-admin-delete:disabled {
+  opacity: 0.55;
+}
+
+@media (max-width: 450px) {
+  .bh-products-row .bh-record-actions,
+  .bh-coupons-row .bh-record-actions {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .bh-record-actions .button {
+    flex: 1;
+  }
+}

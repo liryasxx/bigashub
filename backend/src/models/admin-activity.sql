@@ -85,3 +85,38 @@ BEGIN
     END IF;
   END IF;
 END $$;
+
+ALTER TABLE app_private.admin_activity
+  DROP CONSTRAINT IF EXISTS admin_activity_action_check;
+
+ALTER TABLE app_private.admin_activity
+  ADD CONSTRAINT admin_activity_action_check CHECK (
+    action IN (
+      'product.created',
+      'product.updated',
+      'product.deleted',
+      'coupon.created',
+      'coupon.updated',
+      'coupon.deleted',
+      'inventory.adjusted',
+      'order.status_changed',
+      'auth.login'
+    )
+  );
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM pg_roles
+    WHERE rolname = 'bigasan_app'
+  ) THEN
+    GRANT DELETE ON
+      public.products,
+      public.pack_options,
+      public.price_tiers,
+      public.inventory,
+      public.coupons
+    TO bigasan_app;
+  END IF;
+END $$;

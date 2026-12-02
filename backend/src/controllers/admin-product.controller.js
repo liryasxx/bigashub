@@ -2,6 +2,15 @@ import { ok } from "../middleware/errors.js";
 
 export function adminProductControllers(products) {
   return {
+    remove: async (req, res) => {
+      await products.remove(
+        req.session.user.id,
+        req.validated.params.id,
+        req.validated.body.expectedVersion,
+      );
+
+      res.status(204).end();
+    },
     categories: async (req, res) => {
       const result = await products.categories(
         req.session.user.id,

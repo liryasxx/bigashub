@@ -13,8 +13,9 @@ const CATEGORIES = [
   ["orders", "Orders"],
   ["account", "Admin sign-ins"],
 ];
-
 const ACTIONS = {
+  "product.deleted": "Product deleted",
+  "coupon.deleted": "Coupon deleted",
   "product.created": "Product created",
   "product.updated": "Product updated",
   "coupon.created": "Coupon created",

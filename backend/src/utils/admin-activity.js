@@ -1,6 +1,8 @@
 import { AppError } from "../middleware/errors.js";
 
 const categories = {
+  "product.deleted": "products",
+  "coupon.deleted": "coupons",
   "product.created": "products",
   "product.updated": "products",
   "coupon.created": "coupons",

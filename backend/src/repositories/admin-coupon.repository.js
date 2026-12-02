@@ -1,4 +1,35 @@
 export class AdminCouponRepository {
+  async lockForDelete(id, tx) {
+    await tx.$queryRaw`
+      SELECT id
+      FROM coupons
+      WHERE id=${id}::uuid
+      FOR UPDATE
+    `;
+
+    return this.get(id, tx);
+  }
+
+  async hasHistory(row, tx) {
+    const checks = await Promise.all([
+      tx.coupon_redemptions.findFirst({
+        where: { coupon_id: row.id },
+        select: { id: true },
+      }),
+      tx.orders.findFirst({
+        where: { coupon_code_snapshot: row.code },
+        select: { id: true },
+      }),
+    ]);
+
+    return checks.some(Boolean);
+  }
+
+  remove(id, tx) {
+    return tx.coupons.delete({
+      where: { id },
+    });
+  }
   constructor(db) {
     this.db = db;
   }

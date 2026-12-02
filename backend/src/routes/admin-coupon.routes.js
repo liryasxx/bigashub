@@ -26,5 +26,16 @@ export function adminCouponRoutes(c) {
   router.post("/", validate(couponInput), c.create);
   router.put("/:id", params, validate(couponUpdate), c.update);
 
+  router.delete(
+    "/:id",
+    params,
+    validate(
+      z.object({
+        expectedRevision: z.string().regex(/^[a-f0-9]{64}$/),
+      }).strict(),
+    ),
+    c.remove,
+  );
+
   return router;
 }

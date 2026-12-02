@@ -4,6 +4,7 @@ import { Plus, Pencil, X } from "lucide-react";
 import { api, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { ErrorBox } from "./Layout";
+import { AdminDeleteButton } from "./AdminDeleteButton";
 
 import "../admin-products.css";
 import "../admin-coupons.css";
@@ -608,15 +609,29 @@ export function AdminCouponsPanel() {
                 {coupon.status}
               </span>
 
-              <button
-                className="button secondary small"
-                disabled={!online || busy || Boolean(editor)}
-                onClick={() => open(coupon)}
-                aria-label={"Edit coupon " + coupon.code}
-              >
-                <Pencil size={15} aria-hidden="true" />
-                Edit
-              </button>
+<div className="bh-record-actions">
+  <AdminDeleteButton
+    kind="coupons"
+    item={coupon}
+    disabled={!online || busy || Boolean(editor)}
+    onBusy={setBusy}
+    onError={setError}
+    onDeleted={() => {
+      setRevision((value) => value + 1);
+    }}
+  />
+
+  <button
+    type="button"
+    className="button secondary small"
+    disabled={!online || busy || Boolean(editor)}
+    onClick={() => open(coupon)}
+    aria-label={"Edit coupon " + coupon.code}
+  >
+    <Pencil size={15} aria-hidden="true" />
+    Edit
+  </button>
+</div>
             </article>
           ))}
         </div>
