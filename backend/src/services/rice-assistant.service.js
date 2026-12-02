@@ -19,10 +19,12 @@ export class RiceAssistantService {
 
       try {
         quote = await pricing.quote({
-          items: [{
-            packOptionId: pack.id,
-            quantity: 1,
-          }],
+          items: [
+            {
+              packOptionId: pack.id,
+              quantity: 1,
+            },
+          ],
         });
       } catch (error) {
         if (
@@ -41,7 +43,9 @@ export class RiceAssistantService {
       const item = quote.items[0];
       const product = pack.products;
 
-      if (item.lineTotalCentavos > budgetCentavos) continue;
+      if (item.lineTotalCentavos > budgetCentavos) {
+        continue;
+      }
 
       options.push({
         packOptionId: pack.id,
@@ -73,18 +77,19 @@ export class RiceAssistantService {
     }
 
     signal?.throwIfAborted();
-
     report("catalog");
 
-    const packs = await this.repo.options(input.weightGrams);
+    const packs = await this.repo.options(
+      input.weightGrams,
+    );
 
     signal?.throwIfAborted();
-
     report("pricing");
 
-    const options = (
-      await this.priced(packs, input.budgetCentavos)
-    ).slice(0, 40);
+    const options = await this.priced(
+      packs,
+      input.budgetCentavos,
+    );
 
     signal?.throwIfAborted();
 
@@ -94,6 +99,8 @@ export class RiceAssistantService {
         model: null,
         checkedAt: new Date().toISOString(),
         recommendations: [],
+        matches: [],
+        totalMatches: 0,
         message:
           "No available packs were found for that size and rice budget. Try another size or budget.",
       };
@@ -109,7 +116,9 @@ export class RiceAssistantService {
 
     signal?.throwIfAborted();
 
-    const parsed = riceAssistantSelection.safeParse(selection);
+    const parsed = riceAssistantSelection.safeParse(
+      selection,
+    );
 
     const allowed = new Set(
       options.map((option) => option.packOptionId),
@@ -132,9 +141,9 @@ export class RiceAssistantService {
 
     report("recheck");
 
-    const latest = ids.length
-      ? await this.repo.options(input.weightGrams, ids)
-      : [];
+    const latest = await this.repo.options(
+      input.weightGrams,
+    );
 
     signal?.throwIfAborted();
 
@@ -145,32 +154,37 @@ export class RiceAssistantService {
 
     signal?.throwIfAborted();
 
+    const matches = current.map(
+      ({ description, ...option }) => ({
+        ...option,
+        productUrl: "/rice/" + option.productId,
+      }),
+    );
+
     const byId = new Map(
-      current.map((option) => [option.packOptionId, option]),
+      matches.map((option) => [
+        option.packOptionId,
+        option,
+      ]),
     );
 
     const recommendations = ids
       .filter((id) => byId.has(id))
-      .map((id) => {
-        const { description, ...option } = byId.get(id);
-
-        return {
-          ...option,
-          productUrl: "/rice/" + option.productId,
-        };
-      });
+      .map((id) => byId.get(id));
 
     return {
       source: "gemini",
       model: this.provider.model,
       checkedAt: new Date().toISOString(),
       recommendations,
+      matches,
+      totalMatches: matches.length,
 
-      message: recommendations.length
-        ? "Gemini ranked these available packs using your preferences. Each pack fits your rice budget."
-        : ids.length
-          ? "The selected packs changed in price or availability. Please try again."
-          : "No suggestions matched those preferences. Try describing the taste or cooking use you prefer.",
+      message: !matches.length
+        ? "No available packs fit that size and rice budget after the latest stock and price check. Try another size or budget."
+        : recommendations.length
+          ? "All matching packs are listed by price. Gemini's preference picks are marked separately."
+          : "These packs match your size and budget. Gemini did not return a currently available preference pick.",
     };
   }
 }

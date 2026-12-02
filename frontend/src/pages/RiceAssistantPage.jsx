@@ -1,13 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Sparkles } from "lucide-react";
-
 import { api, kg, money } from "../api/client";
 import { useApp } from "../context/AppContext";
 import { EmptyState, ErrorBox } from "../components/Layout";
 import { RiceArt } from "../components/RiceArt";
 import { runRiceSearch } from "../components/rice-assistant-request.js";
-
 
 export function RiceAssistantPage() {
   const { user, ready, online, add, setNotice } = useApp();
@@ -19,6 +17,7 @@ export function RiceAssistantPage() {
   );
 
   const [result, setResult] = useState(null);
+  const [view, setView] = useState("all");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [adding, setAdding] = useState(null);
@@ -28,6 +27,7 @@ export function RiceAssistantPage() {
 
   useEffect(() => {
     setResult(null);
+    setView("all");
     setError("");
     setBusy(false);
     setBudget("500.00");
@@ -45,14 +45,18 @@ export function RiceAssistantPage() {
 
     if (busy || !online) return;
 
-    const budgetCentavos = Math.round(Number(budget) * 100);
+    const budgetCentavos = Math.round(
+      Number(budget) * 100,
+    );
 
     if (
       !Number.isSafeInteger(budgetCentavos) ||
       budgetCentavos < 100 ||
       budgetCentavos > 10000000
     ) {
-      setError("Enter a rice budget between ₱1 and ₱100,000.");
+      setError(
+        "Enter a rice budget between ₱1 and ₱100,000.",
+      );
       return;
     }
 
@@ -66,23 +70,22 @@ export function RiceAssistantPage() {
     setBusy(true);
     setError("");
     setResult(null);
+    setView("all");
 
     try {
       const response = await runRiceSearch(
-  (signal) =>
-    api("/ai/recommendations", {
-      method: "POST",
-      signal,
-      body: {
-        budgetCentavos,
-        weightGrams: Number(weight),
-        preferences,
-      },
-    }),
-  {
-    signal: controller.signal,
-  },
-);
+        (signal) =>
+          api("/ai/recommendations", {
+            method: "POST",
+            signal,
+            body: {
+              budgetCentavos,
+              weightGrams: Number(weight),
+              preferences,
+            },
+          }),
+        { signal: controller.signal },
+      );
 
       if (generation.current === current) {
         setResult({
@@ -127,6 +130,22 @@ export function RiceAssistantPage() {
     }
   }
 
+  const hasFullList = Array.isArray(result?.matches);
+
+  const matches = hasFullList
+    ? result.matches
+    : result?.recommendations || [];
+
+  const picks = result?.recommendations || [];
+  const shown = view === "ai" ? picks : matches;
+
+  const pickRanks = new Map(
+    picks.map((option, index) => [
+      option.packOptionId,
+      index + 1,
+    ]),
+  );
+
   if (!ready) {
     return (
       <div className="page-width loading-page">
@@ -143,8 +162,8 @@ export function RiceAssistantPage() {
         link="/login?next=/rice-assistant"
         label="Sign in"
       >
-        Sign in to get suggestions based on your budget and
-        cooking preferences.
+        Sign in to get suggestions based on your budget
+        and cooking preferences.
       </EmptyState>
     );
   }
@@ -162,8 +181,8 @@ export function RiceAssistantPage() {
       <h1>A little help choosing rice.</h1>
 
       <p className="page-intro">
-        Tell us your budget and what you enjoy. Gemini ranks
-        matching packs from our catalog.
+        See every available pack within your rice budget,
+        with up to three preference picks from Gemini.
       </p>
 
       {!online && (
@@ -174,10 +193,14 @@ export function RiceAssistantPage() {
 
       <ErrorBox error={error} />
 
-      <form className="rice-assistant-form" onSubmit={submit}>
+      <form
+        className="rice-assistant-form"
+        onSubmit={submit}
+      >
         <div className="rice-assistant-fields">
           <label>
             Rice budget in pesos
+
             <input
               type="number"
               inputMode="decimal"
@@ -194,13 +217,14 @@ export function RiceAssistantPage() {
             />
 
             <small>
-              Budget for one pack. Delivery and coupons are
-              calculated at checkout.
+              Budget for one pack. Delivery and coupons
+              are calculated at checkout.
             </small>
           </label>
 
           <label>
             Pack size
+
             <select
               disabled={busy}
               value={weight}
@@ -209,17 +233,20 @@ export function RiceAssistantPage() {
                 setResult(null);
               }}
             >
-              {[1000, 5000, 25000, 50000].map((grams) => (
-                <option key={grams} value={grams}>
-                  {kg(grams)}
-                </option>
-              ))}
+              {[1000, 5000, 25000, 50000].map(
+                (grams) => (
+                  <option key={grams} value={grams}>
+                    {kg(grams)}
+                  </option>
+                ),
+              )}
             </select>
           </label>
         </div>
 
         <label>
-          What rice do you prefer?
+          Cooking preferences for AI picks
+
           <textarea
             required
             minLength={3}
@@ -235,12 +262,21 @@ export function RiceAssistantPage() {
           />
         </label>
 
+        <p className="rice-assistant-help">
+          Budget and pack size filter the full list.
+          Cooking preferences help Gemini choose its
+          shortlist; they do not hide the other budget
+          matches.
+        </p>
+
         <div className="rice-assistant-actions">
           <button
             className="button"
             disabled={busy || !online || Boolean(adding)}
           >
-            {busy ? "Finding your rice…" : "Find rice with AI"}
+            {busy
+              ? "Finding your rice…"
+              : "Find rice with AI"}
           </button>
 
           {busy && (
@@ -256,8 +292,8 @@ export function RiceAssistantPage() {
 
         {busy && (
           <p role="status">
-            Checking the catalog and asking Gemini. This may
-            take up to 90 seconds.
+            Finding rice matches. You can cancel while
+            Gemini responds.
           </p>
         )}
       </form>
@@ -269,27 +305,67 @@ export function RiceAssistantPage() {
           aria-labelledby="rice-results-title"
         >
           <h2 id="rice-results-title">
-            {result.recommendations.length
-              ? "Rice for your shortlist"
-              : "Try another preference"}
+            {!matches.length
+              ? "No packs within this budget"
+              : view === "ai"
+                ? "AI picks for you"
+                : hasFullList
+                  ? "All matching rice"
+                  : "AI suggestions"}
           </h2>
 
-          <p>{result.message}</p>
-
-          <p className="rice-assistant-meta">
-            {kg(result.weightGrams)} packs
-            {" · "}
-            {money(result.budgetCentavos)} rice budget
-            {result.source === "gemini"
-              ? " · AI-ranked"
-              : " · Catalog check"}
+          <p>
+            {view === "ai"
+              ? "Gemini ranked these available packs using your cooking preferences."
+              : result.message}
           </p>
 
+          <p className="rice-assistant-meta">
+            {kg(result.weightGrams)} packs ·{" "}
+            {money(result.budgetCentavos)} rice budget
+            {hasFullList
+              ? ` · ${matches.length} catalog matches`
+              : " · AI shortlist"}
+          </p>
+
+          {hasFullList && matches.length > 0 && (
+            <div
+              className="rice-assistant-result-filters"
+              role="group"
+              aria-label="Rice results"
+            >
+              <button
+                type="button"
+                aria-pressed={view === "all"}
+                onClick={() => setView("all")}
+              >
+                All matches ({matches.length})
+              </button>
+
+              <button
+                type="button"
+                aria-pressed={view === "ai"}
+                disabled={!picks.length}
+                onClick={() => setView("ai")}
+              >
+                AI picks ({picks.length})
+              </button>
+            </div>
+          )}
+
           <div className="rice-assistant-cards">
-            {result.recommendations.map((option, index) => (
+            {shown.map((option) => (
               <article key={option.packOptionId}>
-                <span className="eyebrow muted">
-                  MATCH {index + 1}
+                <span
+                  className={
+                    pickRanks.has(option.packOptionId)
+                      ? "rice-assistant-pick"
+                      : "eyebrow muted"
+                  }
+                >
+                  {pickRanks.has(option.packOptionId)
+                    ? `AI PICK ${pickRanks.get(option.packOptionId)}`
+                    : "CATALOG MATCH"}
                 </span>
 
                 <div className="rice-assistant-photo">
@@ -305,13 +381,16 @@ export function RiceAssistantPage() {
                 </span>
 
                 <h3>{option.name}</h3>
+
                 <p>{option.formatLabel} · one pack</p>
 
                 <strong className="rice-assistant-price">
                   {money(option.priceCentavos)}
                 </strong>
 
-                <small>Rice price checked by BigasHub.</small>
+                <small>
+                  Rice price checked by BigasHub.
+                </small>
 
                 <button
                   type="button"
@@ -335,8 +414,9 @@ export function RiceAssistantPage() {
           </div>
 
           <p className="summary-note">
-            Prices and availability are checked again when you
-            add rice and check out. This search does not reserve stock.
+            Prices and availability are checked again when
+            you add rice and check out. This search does
+            not reserve stock.
           </p>
         </section>
       )}
